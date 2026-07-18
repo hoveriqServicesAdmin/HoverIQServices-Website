@@ -1,0 +1,10 @@
+# Uploaded resumes (created at runtime by careers.php)
+tmp-uploads/
+
+# Local environment / secrets
+.env
+*.local
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

@@ -9,14 +9,8 @@ $(document).ready(function(){
         $('.fa-bars').removeClass('fa-times');
         $('.navbar').removeClass('nav-toggle');
 
-        if($(window).scrollTop()>35)
-        {
-            $('.header').css({'background':'#002e5f','box-shadow':'0 .2rem .5rem rgba(0,0,0,.4)'});
-        }
-        else
-        {
-            $('.header').css({'background':'none','box-shadow':'none'});
-        }
+        // Toggle the sticky-header style once the user scrolls past the hero top.
+        $('.header').toggleClass('scrolled', $(window).scrollTop() > 35);
     });
 
     const counters = document.querySelectorAll('.counter');
@@ -25,10 +19,10 @@ $(document).ready(function(){
 	const updateCount = () => {
 		const target = +counter.getAttribute('data-target');
 		const count = +counter.innerText;
-		const inc = target / speed;
+		const inc = Math.max(1, Math.ceil(target / speed));
 		if (count < target) {
-			counter.innerText = count + inc;
-			setTimeout(updateCount, 1);
+			counter.innerText = Math.min(count + inc, target);
+			setTimeout(updateCount, 16);
 		} else {
 			counter.innerText = target;
 		}
