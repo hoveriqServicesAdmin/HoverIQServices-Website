@@ -1,0 +1,226 @@
+{# ===== Reusable UI components (Jinja macros) ===== #}
+
+{% set ICONS = {
+  'arrow-right': '<path d="M5 12h14M12 5l7 7-7 7"/>',
+  'arrow-up': '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+  'menu': '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  'x': '<path d="M18 6 6 18M6 6l12 12"/>',
+  'check': '<path d="M20 6 9 17l-5-5"/>',
+  'message': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  'send': '<path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/>',
+  'map-pin': '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  'phone': '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  'mail': '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  'briefcase': '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  'clock': '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  'user': '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  'database': '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>',
+  'share': '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/>',
+  'cloud': '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  'cpu': '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>',
+  'globe': '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+  'smartphone': '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
+  'layers': '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+  'sparkles': '<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/><path d="M19 3v4M17 5h4"/>',
+  'calendar': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  'shield': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  'lifebuoy': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 14.83l4.24 4.24M14.83 9.17l4.24-4.24M4.93 19.07l4.24-4.24"/>',
+  'eye': '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  'target': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  'handshake': '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+  'heart': '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  'book': '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+  'home': '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  'cart': '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  'flask': '<path d="M9 3h6M10 3v6L4 19a2 2 0 0 0 1.7 3h12.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7 15h10"/>',
+  'star': '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
+  'box': '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
+  'truck': '<path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  'credit-card': '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  'gift': '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  'chart': '<path d="M3 3v18h18"/><path d="m7 16 4-6 4 3 5-7"/>',
+  'layout': '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+  'clipboard': '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+  'receipt': '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2V2l-3 2-3-2-3 2-3-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  'user-plus': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+  'barcode': '<path d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14"/>',
+  'file-check': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>',
+  'file': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+  'pill': '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+  'stethoscope': '<path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/>',
+  'bell': '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  'upload': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>',
+  'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  'linkedin': '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>',
+  'x-social': '<path d="M4 4l11.7 16H20L8.3 4z"/><path d="M4 20l6.8-7.2M20 4l-6.6 7"/>',
+  'youtube': '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>',
+  'instagram': '<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',
+  'logout': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  'plus': '<path d="M12 5v14M5 12h14"/>',
+  'trash': '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  'edit': '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  'pause': '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
+  'play': '<path d="m6 3 14 9-14 9z"/>',
+  'filter': '<path d="M22 3H2l8 9.46V19l4 2v-8.54z"/>',
+  'bot': '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M12 8V4H8"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
+  'inbox': '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  'grid': '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+  'external': '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  'info': '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  'settings': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+} %}
+
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{{ (ICONS.get(name) or ICONS['sparkles'])|safe }}</svg>
+{%- endmacro %}
+
+{% macro logo(cls='brand-mark') -%}
+<svg class="{{ cls }}" viewBox="0 0 40 40" aria-hidden="true">
+  <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B8CFF"/><stop offset="1" stop-color="#2F6BFF"/></linearGradient></defs>
+  <rect width="40" height="40" rx="11" fill="url(#lg)"/>
+  <path d="M12 11v18M28 11v18M12 20h16" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="30.5" cy="9.5" r="3.5" fill="#F2A93B" stroke="#fff" stroke-width="1.5"/>
+</svg>
+{%- endmacro %}
+
+{# Image with graceful fallback: if the URL fails, the gradient container remains. #}
+{% macro img(src, alt='', cls='', loading='lazy', sizes='100vw', priority=False) -%}
+{%- if src -%}
+<img src="{{ src }}" {% if 'images.unsplash.com' in src %}srcset="{{ src|replace('w=2400', 'w=800')|replace('w=1400', 'w=800')|replace('w=1200', 'w=800') }} 800w, {{ src|replace('w=2400', 'w=1400')|replace('w=1200', 'w=1400') }} 1400w, {{ src|replace('w=1400', 'w=2400')|replace('w=1200', 'w=2400') }} 2400w" sizes="{{ sizes }}"{% endif %}
+     alt="{{ alt }}" class="{{ cls }}" loading="{{ 'eager' if priority else loading }}" {% if priority %}fetchpriority="high"{% endif %} decoding="async"
+     onerror="this.style.display='none'">
+{%- endif -%}
+{%- endmacro %}
+
+{% macro breadcrumb(items) -%}
+<ol class="breadcrumb" aria-label="Breadcrumb">
+  <li><a href="{{ url_for('public.home') }}">Home</a></li>
+  {% for label, href in items %}<li>{% if href %}<a href="{{ href }}">{{ label }}</a>{% else %}<span aria-current="page">{{ label }}</span>{% endif %}</li>{% endfor %}
+</ol>
+{%- endmacro %}
+
+{% macro page_hero(title, subtitle='', image='', crumbs=[], overline='', small=False) -%}
+<section class="page-hero {{ 'page-hero-sm' if small }}">
+  <div class="page-hero-media">{{ img(image, '', priority=True) }}</div>
+  <div class="container">
+    {{ breadcrumb(crumbs) }}
+    {% if overline %}<span class="overline">{{ overline }}</span>{% endif %}
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+    {{ caller() if caller }}
+  </div>
+</section>
+{%- endmacro %}
+
+{% macro section_head(overline, title, lead='', center=False) -%}
+<div class="section-head {{ 'center' if center }} reveal">
+  {% if overline %}<span class="overline">{{ overline }}</span>{% endif %}
+  <h2>{{ title }}</h2>
+  {% if lead %}<p class="lead {{ 'center' if center }}" {% if center %}style="margin:0 auto"{% endif %}>{{ lead }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro product_card(p, i=0) -%}
+<a class="product-card card reveal reveal-delay-{{ i % 3 }}" href="{{ url_for('public.product_detail', slug=p.slug) }}">
+  <div class="media">{{ img(p.card_image or p.hero_image, p.name ~ ' product', sizes='(max-width: 900px) 100vw, 50vw') }}</div>
+  <div class="body">
+    <span class="tag"><i class="chip-dot" style="background:{{ p.accent }}"></i>{{ p.industry.name if p.industry else '' }}</span>
+    <h3>{{ p.name }}</h3>
+    <p>{{ p.tagline }}</p>
+    <span class="link-arrow">Explore {{ p.name }} {{ icon('arrow-right', 'icon-sm') }}</span>
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro service_tile(s, i=0) -%}
+<a class="service-tile reveal reveal-delay-{{ i % 3 }}" href="{{ url_for('public.service_detail', slug=s.slug) }}">
+  <div class="tile-bg">{{ img(s.card_image, '', sizes='33vw') }}</div>
+  <div class="tile-icon">{{ icon(s.icon) }}</div>
+  <h3>{{ s.name }}</h3>
+  <p>{{ s.summary }}</p>
+  <span class="link-arrow">Learn more {{ icon('arrow-right', 'icon-sm') }}</span>
+</a>
+{%- endmacro %}
+
+{% macro person_card(p, i=0) -%}
+{% set tba = p.full_name.lower().startswith('to be') %}
+<button type="button" class="person-card reveal reveal-delay-{{ i % 3 }} {{ 'tba' if tba }}" {% if not tba %}data-drawer="person-{{ p.id }}"{% endif %} aria-label="{{ p.full_name }}, {{ p.title }}">
+  <div class="portrait">
+    {% if p.photo_url %}{{ img(p.photo_url, p.full_name) }}{% else %}<span class="monogram">{{ 'TBA' if tba else p.initials }}</span>{% endif %}
+  </div>
+  <h3>{{ p.full_name }}</h3>
+  <div class="role">{{ p.title }}</div>
+  {% if p.short_bio %}<p>{{ p.short_bio }}</p>{% endif %}
+</button>
+{%- endmacro %}
+
+{% macro person_drawer(p) -%}
+<div class="side-drawer" id="person-{{ p.id }}" role="dialog" aria-modal="true" aria-label="{{ p.full_name }}">
+  <div class="scrim" data-close></div>
+  <div class="panel">
+    <button class="close" data-close aria-label="Close">{{ icon('x') }}</button>
+    <div class="person-card" style="cursor:default">
+      <div class="portrait" style="max-width:220px">{% if p.photo_url %}{{ img(p.photo_url, p.full_name) }}{% else %}<span class="monogram">{{ p.initials }}</span>{% endif %}</div>
+      <h3 style="font-size:28px">{{ p.full_name }}</h3>
+      <div class="role">{{ p.title }}</div>
+    </div>
+    <div class="prose" style="margin-top:20px">{{ (p.full_bio or ('<p>' ~ p.short_bio ~ '</p>'))|safe_html }}</div>
+    {% if p.focus_areas %}<h4 style="margin-top:24px">Focus areas</h4><div class="chips">{% for f in p.focus_areas.split(',') %}<span class="badge badge-accent">{{ f.strip() }}</span>{% endfor %}</div>{% endif %}
+    {% if p.quote %}<blockquote class="quote-card" style="margin-top:24px"><p>“{{ p.quote }}”</p></blockquote>{% endif %}
+    {% if p.linkedin_url %}<p style="margin-top:24px"><a class="btn btn-ghost btn-sm" href="{{ p.linkedin_url }}" target="_blank" rel="noopener">{{ icon('linkedin', 'icon-sm') }} LinkedIn</a></p>{% endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro job_row(j) -%}
+<a class="job-row" href="{{ url_for('careers.job', slug=j.slug) }}">
+  <div>
+    <h3>{{ j.title }}</h3>
+    <div class="job-meta">
+      <span>{{ icon('briefcase', 'icon-sm') }} {{ j.department }}</span>
+      <span>{{ icon('map-pin', 'icon-sm') }} {{ j.location }} · {{ j.work_mode|capitalize }}</span>
+      <span>{{ icon('clock', 'icon-sm') }} {{ j.experience_min }}–{{ j.experience_max }} years</span>
+      <span>{{ icon('calendar', 'icon-sm') }} {{ j.employment_type }}</span>
+    </div>
+  </div>
+  <span class="btn btn-ghost btn-sm">View &amp; apply {{ icon('arrow-right', 'icon-sm') }}</span>
+</a>
+{%- endmacro %}
+
+{% macro field(name, label, errors={}, form={}, type='text', required=False, hint='', placeholder='', value=None, attrs='') -%}
+<div class="field {{ 'is-invalid' if errors.get(name) }}">
+  <label for="f-{{ name }}">{{ label }}{% if required %} <span aria-hidden="true" style="color:var(--bad)">*</span>{% endif %}</label>
+  {% if type == 'textarea' %}
+  <textarea class="textarea" id="f-{{ name }}" name="{{ name }}" {% if required %}required{% endif %} placeholder="{{ placeholder }}" {{ attrs|safe }}>{{ value if value is not none else form.get(name, '') }}</textarea>
+  {% else %}
+  <input class="input" id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else form.get(name, '') }}" {% if required %}required{% endif %} placeholder="{{ placeholder }}" {{ attrs|safe }}>
+  {% endif %}
+  {% if errors.get(name) %}<div class="err" role="alert">{{ errors[name] }}</div>{% elif hint %}<div class="hint">{{ hint }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro select(name, label, options, errors={}, form={}, required=False, value=None, placeholder='Select…') -%}
+{% set current = value if value is not none else form.get(name, '') %}
+<div class="field {{ 'is-invalid' if errors.get(name) }}">
+  <label for="f-{{ name }}">{{ label }}{% if required %} <span aria-hidden="true" style="color:var(--bad)">*</span>{% endif %}</label>
+  <select class="select" id="f-{{ name }}" name="{{ name }}" {% if required %}required{% endif %}>
+    <option value="">{{ placeholder }}</option>
+    {% for o in options %}{% set ov = o[0] if o is not string else o %}{% set ol = o[1] if o is not string else o %}
+    <option value="{{ ov }}" {% if current|string == ov|string %}selected{% endif %}>{{ ol }}</option>{% endfor %}
+  </select>
+  {% if errors.get(name) %}<div class="err" role="alert">{{ errors[name] }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro honeypot() -%}
+<div class="hp" aria-hidden="true"><label>Website<input name="website_url" tabindex="-1" autocomplete="off"></label></div>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro status_badge(s) -%}
+{% set m = {'New':'accent','Received':'accent','queued':'accent','running':'accent','Contacted':'warn','Shortlisted':'good','Interview':'good','Offer':'good','Hired':'good','Won':'good','ready':'good','sent':'good','Scheduled':'good','Completed':'good','Proposal sent':'warn','Demo / Discovery':'warn','review':'warn','Rejected':'bad','Lost':'bad','failed':'bad','Withdrawn':'bad','Cancelled':'bad'} %}
+<span class="badge badge-{{ m.get(s, '') }}">{{ s|replace('_', ' ')|capitalize if s|lower == s else s }}</span>
+{%- endmacro %}

@@ -1,0 +1,90 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, img, page_hero, section_head, product_card, field, honeypot %}
+{% block title %}{{ p.seo_title or (p.name ~ ' | ' ~ p.tagline) }}{% endblock %}
+{% block description %}{{ p.seo_description or p.summary }}{% endblock %}
+{% block og_image %}{{ p.hero_image }}{% endblock %}
+{% block body_class %}{% endblock %}
+{% block head %}
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":{{ p.name|tojson }},"applicationCategory":"BusinessApplication","description":{{ p.summary|tojson }},"operatingSystem":{{ p.platforms|tojson }},"publisher":{"@type":"Organization","name":"HoverIQ"}}</script>
+{% endblock %}
+{% block content %}
+{% set chat_scope = 'product:' ~ p.slug %}
+<script>document.body.dataset.chatContext = {{ p.name|tojson }};</script>
+{% call page_hero(p.name, p.tagline, p.hero_image, [('Products', url_for('public.products')), (p.name, None)], p.industry.name if p.industry else 'Product') %}
+  <div class="row" style="margin-top:28px">
+    <a class="btn btn-light btn-lg" href="{{ url_for('client.demo', product=p.name) }}">Request a demo {{ icon('arrow-right', 'icon-sm') }}</a>
+    {% if p.brochure_url %}<a class="btn btn-outline-light btn-lg" href="{{ p.brochure_url }}" target="_blank" rel="noopener">{{ icon('download', 'icon-sm') }} Brochure</a>
+    {% else %}<a class="btn btn-outline-light btn-lg" href="#features">See features</a>{% endif %}
+  </div>
+{% endcall %}
+
+<nav class="tabs container" style="position:sticky;top:68px;background:#fff;z-index:30;margin-bottom:0" aria-label="On this page">
+  <a class="tab" href="#overview">Overview</a><a class="tab" href="#features">Features</a><a class="tab" href="#audience">Who it's for</a>{% if faqs %}<a class="tab" href="#faqs">FAQs</a>{% endif %}<a class="tab" href="#demo">Request a demo</a>
+</nav>
+
+<section class="section" id="overview">
+  <div class="container split">
+    <div class="reveal"><span class="overline">Overview</span><h2>{{ p.summary }}</h2><div class="lead">{{ p.description_html|safe_html }}</div>
+      <div class="tagline" style="margin-top:20px">{% for pl in p.platforms.split(',') if pl.strip() %}<span class="badge badge-accent">{{ pl.strip() }}</span>{% endfor %}</div></div>
+    <div class="grid grid-2">
+      {% for f in p.features if f.is_highlight %}
+      <div class="card card-pad reveal reveal-delay-{{ loop.index0 % 3 }}" style="{{ 'grid-column:1/-1' if loop.first }}"><div class="tile-icon" style="background:{{ p.accent }}1a;color:{{ p.accent }}">{{ icon(f.icon) }}</div><h4>{{ f.title }}</h4><p class="muted" style="margin:0">{{ f.body }}</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-muted" id="features">
+  <div class="container">
+    {{ section_head('Feature tour', 'Everything ' ~ p.name ~ ' does for you') }}
+    <div class="grid grid-3">
+      {% for f in p.features %}
+      <div class="feature reveal reveal-delay-{{ loop.index0 % 3 }}"><div class="tile-icon">{{ icon(f.icon) }}</div><div><h4>{{ f.title }}</h4><p>{{ f.body }}</p></div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="audience">
+  <div class="container split">
+    <div class="media rounded ratio-4x3 reveal">{{ img(p.card_image or p.hero_image, p.name) }}</div>
+    <div class="reveal reveal-delay-1">
+      <span class="overline">Who it's for</span><h2>Built for {{ p.audience.split(',')[0]|lower if p.audience else 'growing businesses' }}</h2>
+      <ul class="check-list">{% for a in p.audience.split(',') if a.strip() %}<li>{{ a.strip()|capitalize }}</li>{% endfor %}</ul>
+      {% if p.integrations %}<h4>Integrations</h4><div class="tagline">{% for i in p.integrations.split(',') if i.strip() %}<span class="badge">{{ i.strip() }}</span>{% endfor %}</div>{% endif %}
+    </div>
+  </div>
+</section>
+
+{% if faqs %}
+<section class="section section-muted" id="faqs">
+  <div class="container container-narrow">
+    {{ section_head('FAQs', 'Questions about ' ~ p.name, center=True) }}
+    <div class="accordion">{% for f in faqs %}<details><summary>{{ f.question }}</summary><div class="answer">{{ f.answer_html|safe_html }}</div></details>{% endfor %}</div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" id="demo">
+  <div class="container split" style="align-items:start">
+    <div class="reveal"><span class="overline">See it live</span><h2>Request a {{ p.name }} demo</h2>
+      <p class="lead">A product specialist will walk you through {{ p.name }} with your use case in mind. Signed-in clients can pick a date and time in the portal.</p>
+      <a class="btn btn-ghost" href="{{ url_for('client.demo', product=p.name) }}">{{ icon('calendar', 'icon-sm') }} Book a slot in the client portal</a></div>
+    <form class="card card-pad form reveal reveal-delay-1" method="post" action="{{ url_for('public.contact') }}" data-once>
+      {{ honeypot() }}<input type="hidden" name="_inline" value="1"><input type="hidden" name="source" value="product"><input type="hidden" name="interest" value="Demo: {{ p.name }}">
+      <div class="form-row">{{ field('name', 'Full name', required=True) }}{{ field('email', 'Work email', type='email', required=True) }}</div>
+      <div class="form-row">{{ field('company', 'Company') }}{{ field('phone', 'Phone', type='tel') }}</div>
+      {{ field('message', 'What would you like to see?', type='textarea', required=True, value='I would like a demo of ' ~ p.name ~ '.') }}
+      <label class="check"><input type="checkbox" name="consent" required> I agree to the <a href="{{ url_for('public.page', slug='privacy') }}">privacy notice</a>.</label>
+      <button class="btn btn-primary btn-lg" type="submit">Request demo</button>
+    </form>
+  </div>
+</section>
+
+{% if others %}
+<section class="section section-muted">
+  <div class="container">{{ section_head('More products', 'Explore the rest of the portfolio') }}
+    <div class="grid grid-3">{% for o in others[:3] %}{{ product_card(o, loop.index0) }}{% endfor %}</div></div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, job_row %}
+{% block title %}Application received | HoverIQ{% endblock %}
+{% block header_class %}is-static{% endblock %}
+{% block body_class %}no-hero{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:calc(var(--header-h) + 64px)">
+  <div class="container container-narrow center">
+    <div class="tile-icon" style="margin:0 auto 20px;width:72px;height:72px;background:var(--good-50);color:var(--good)">{{ icon('check', 'icon-lg') }}</div>
+    <h1>Application received</h1>
+    <p class="lead" style="margin:0 auto 12px">Thank you, {{ a.full_name.split()[0] }}. Your application for <strong>{{ a.job.title if a.job else 'a role at HoverIQ' }}</strong> is with our hiring team.</p>
+    <p>Your reference number is <span class="badge badge-accent" style="font-size:15px">{{ a.reference_no }}</span></p>
+    <p class="muted">A confirmation email is on its way to {{ a.email }}. We review every application within 5 working days.</p>
+    {% if user_kind != 'candidate' %}
+    <div class="card card-pad" style="margin:32px 0;text-align:left;display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+      <div class="tile-icon" style="margin:0">{{ icon('sparkles') }}</div>
+      <div style="flex:1;min-width:220px"><strong>Create a profile to track this application</strong><p class="muted small" style="margin:0">Apply to future roles with one click and get matched to new openings.</p></div>
+      <a class="btn btn-primary" href="{{ url_for('candidate.join') }}">Create profile</a>
+    </div>
+    {% else %}<a class="btn btn-primary" href="{{ url_for('candidate.dashboard') }}" style="margin-top:20px">Track my applications</a>{% endif %}
+  </div>
+  {% if others %}<div class="container container-narrow" style="margin-top:48px"><h3>Other openings</h3>{% for j in others %}{{ job_row(j) }}{% endfor %}</div>{% endif %}
+</section>
+{% endblock %}

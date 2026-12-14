@@ -1,0 +1,12 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import breadcrumb %}
+{% block title %}Send us your CV | HoverIQ careers{% endblock %}
+{% block header_class %}is-static{% endblock %}
+{% block body_class %}no-hero{% endblock %}
+{% block content %}
+<section class="plain-hero"><div class="container container-narrow">{{ breadcrumb([('Careers', url_for('careers.index')), ('General application', None)]) }}
+  <h1>Send us your CV</h1><p class="lead">No matching opening right now? Share your details and we'll contact you when a suitable role opens.</p></div></section>
+<section class="section-sm"><div class="container container-narrow"><div class="card card-pad" style="padding:32px">
+  {% set job = None %}{% include "careers/_apply_form.html" with context %}
+</div></div></section>
+{% endblock %}

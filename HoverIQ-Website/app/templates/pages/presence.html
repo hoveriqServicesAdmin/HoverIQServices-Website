@@ -1,0 +1,67 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, img, page_hero %}
+{% block title %}Our presence | HoverIQ offices{% endblock %}
+{% block content %}
+{% set intro = b.get('intro', [None])[0] %}
+{{ page_hero(intro.heading if intro else 'Our presence', (intro.body_html|strip_tags) if intro else '', intro.image_url if intro else '', [('About', url_for('public.about')), ('Our presence', None)], 'Offices', small=True) }}
+
+<section class="section">
+  <div class="container">
+    <div class="presence reveal">
+      <div class="office-list" role="list">
+        {% for o in offices %}
+        <article class="office-card {{ 'active' if loop.first }}" role="listitem" tabindex="0" data-lat="{{ o.latitude }}" data-lng="{{ o.longitude }}" data-idx="{{ loop.index0 }}">
+          <div class="thumb">{{ img(o.photo_url, o.name) }}</div>
+          <div>
+            <div class="row" style="gap:8px;margin-bottom:4px"><h3 style="margin:0;font-size:18px">{{ o.name }}</h3>{% if o.is_headquarters %}<span class="badge badge-accent">Headquarters</span>{% endif %}</div>
+            <p class="muted small" style="margin:0 0 8px">{{ o.address }}</p>
+            <div class="job-meta">
+              {% if o.phone %}<span>{{ icon('phone', 'icon-sm') }} <a href="tel:{{ o.phone }}">{{ o.phone }}</a></span>{% endif %}
+              {% if o.email %}<span>{{ icon('mail', 'icon-sm') }} <a href="mailto:{{ o.email }}">{{ o.email }}</a></span>{% endif %}
+              <span>{{ icon('clock', 'icon-sm') }} {{ o.hours }}</span>
+            </div>
+            <a class="link-arrow small" style="margin-top:8px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination={{ o.latitude }},{{ o.longitude }}">Get directions {{ icon('external', 'icon-sm') }}</a>
+          </div>
+        </article>
+        {% else %}
+        <p class="card-pad muted">Office details will be published soon.</p>
+        {% endfor %}
+      </div>
+      <div class="map-wrap">
+        {% if config.GOOGLE_MAPS_API_KEY %}
+          <div id="map" role="region" aria-label="Map of HoverIQ offices"></div>
+        {% elif offices %}
+          <iframe id="mapFrame" title="Map of {{ offices[0].name }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+            src="https://www.google.com/maps?q={{ offices[0].latitude }},{{ offices[0].longitude }}&z=13&output=embed"></iframe>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if config.GOOGLE_MAPS_API_KEY %}
+<script>
+window.initHQMap = function () {
+  const offices = {{ offices|map(attribute='id')|list|length }} ? [{% for o in offices %}{lat: {{ o.latitude }}, lng: {{ o.longitude }}, name: {{ o.name|tojson }}, address: {{ o.address|tojson }}}{{ ',' if not loop.last }}{% endfor %}] : [];
+  const style = [{elementType:"geometry",stylers:[{color:"#eef2f7"}]},{elementType:"labels.text.fill",stylers:[{color:"#4a5568"}]},{featureType:"water",stylers:[{color:"#c9d8ef"}]},{featureType:"road",stylers:[{color:"#ffffff"}]},{featureType:"poi",stylers:[{visibility:"off"}]}];
+  const map = new google.maps.Map(document.getElementById("map"), {center: offices[0] || {lat: 18.52, lng: 73.85}, zoom: 12, styles: style, mapTypeControl: false, streetViewControl: false});
+  const info = new google.maps.InfoWindow();
+  const markers = offices.map((o) => {
+    const m = new google.maps.Marker({position: o, map, title: o.name, icon: {path: google.maps.SymbolPath.CIRCLE, scale: 10, fillColor: "#2F6BFF", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3}});
+    m.addListener("click", () => { info.setContent(`<strong>${o.name}</strong><br>${o.address}<br><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}">Get directions</a>`); info.open(map, m); });
+    return m;
+  });
+  if (offices.length > 1) { const b = new google.maps.LatLngBounds(); offices.forEach((o) => b.extend(o)); map.fitBounds(b); }
+  window.HQMap = { focus: (lat, lng, idx) => { map.panTo({lat: +lat, lng: +lng}); map.setZoom(15); google.maps.event.trigger(markers[idx], "click"); } };
+};
+// Load the map only when it scrolls into view.
+(function () {
+  const el = document.getElementById("map");
+  const load = () => { const s = document.createElement("script"); s.src = "https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLE_MAPS_API_KEY }}&callback=initHQMap"; s.async = true; document.head.appendChild(s); };
+  if ("IntersectionObserver" in window) { const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { load(); io.disconnect(); } }); io.observe(el); } else { load(); }
+})();
+</script>
+{% endif %}
+{% endblock %}

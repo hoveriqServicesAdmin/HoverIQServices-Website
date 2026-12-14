@@ -1,0 +1,50 @@
+{% extends "admin/base.html" %}
+{% from "components/macros.html" import icon %}
+{% block title %}{{ 'New' if is_new else 'Edit' }} · {{ meta.label }}{% endblock %}
+{% block content %}
+<a class="small" href="{{ url_for('admin.crud_list', name=name) }}">← {{ meta.label }}</a>
+<div class="portal-head" style="margin-top:8px"><h1>{{ 'New record' if is_new else ('Record #' ~ obj.id) }}</h1>
+  {% if name == 'products' and obj.slug %}<a class="btn btn-ghost btn-sm" target="_blank" href="{{ url_for('public.product_detail', slug=obj.slug) }}">{{ icon('external', 'icon-sm') }} View on site</a>{% endif %}
+  {% if name == 'services' and obj.slug %}<a class="btn btn-ghost btn-sm" target="_blank" href="{{ url_for('public.service_detail', slug=obj.slug) }}">{{ icon('external', 'icon-sm') }} View on site</a>{% endif %}
+  {% if name == 'jobs' and obj.id %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.job_matches', job_id=obj.id) }}">Recommendations</a>{% endif %}
+  {% if name == 'estimates' and obj.id %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.estimate', est_id=obj.id) }}">Open estimate</a>{% endif %}
+</div>
+{% if errors._form %}<div class="alert alert-error">{{ errors._form }}</div>{% endif %}
+<form class="panel form crud-form" method="post" style="max-width:920px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for f in fields %}{% set v = obj[f.name] if f.name in obj.__table__.columns.keys() else (obj|attr(f.name)) %}
+  <div class="field {{ 'is-invalid' if errors.get(f.name) }}">
+    {% if f.kind == 'bool' %}
+      <label class="check" style="font-size:15px;color:var(--ink)"><input type="checkbox" name="{{ f.name }}" {% if v %}checked{% endif %} {% if readonly %}disabled{% endif %}> {{ f.label }}</label>
+    {% else %}
+      <label for="f-{{ f.name }}">{{ f.label }}{% if f.html %} <span class="muted small">(HTML allowed: p, strong, em, ul, li, a, h3)</span>{% endif %}</label>
+      {% if f.kind == 'textarea' %}<textarea class="textarea" id="f-{{ f.name }}" name="{{ f.name }}" {% if readonly %}readonly{% endif %} style="min-height:{{ 200 if f.html else 120 }}px">{{ v if v is not none else '' }}</textarea>
+      {% elif f.kind == 'json' %}<textarea class="textarea" id="f-{{ f.name }}" name="{{ f.name }}" {% if readonly %}readonly{% endif %} style="font-family:monospace;font-size:13px;min-height:140px">{{ json.dumps(v if v is not none else {}, indent=2, ensure_ascii=False, default=str) }}</textarea>
+      {% elif f.kind == 'fk' %}<select class="select" id="f-{{ f.name }}" name="{{ f.name }}" {% if readonly %}disabled{% endif %}><option value="">—</option>{% for oid, olabel in options[f.name] %}<option value="{{ oid }}" {% if v == oid %}selected{% endif %}>{{ olabel }}</option>{% endfor %}</select>
+      {% elif f.kind == 'number' %}<input class="input" type="number" step="any" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ v if v is not none else '' }}" {% if readonly %}readonly{% endif %}>
+      {% elif f.kind == 'date' %}<input class="input" type="date" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ v.isoformat() if v else '' }}" {% if readonly %}readonly{% endif %}>
+      {% elif f.kind == 'datetime' %}<input class="input" type="datetime-local" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ v.strftime('%Y-%m-%dT%H:%M') if v else '' }}" {% if readonly %}readonly{% endif %}>
+      {% elif f.kind == 'image' %}
+        <div class="row" style="flex-wrap:nowrap"><input class="input" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ v or '' }}" {% if readonly %}readonly{% endif %} placeholder="https://… or upload">
+          {% if not readonly %}<label class="btn btn-ghost btn-sm" style="flex:none">{{ icon('upload', 'icon-sm') }} Upload<input type="file" accept="image/*" hidden data-upload="f-{{ f.name }}"></label>{% endif %}</div>
+        {% if v %}<img src="{{ v }}" alt="" style="margin-top:8px;max-height:140px;border-radius:10px">{% endif %}
+      {% else %}<input class="input" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ v if v is not none else '' }}" {% if readonly %}readonly{% endif %}>{% endif %}
+    {% endif %}
+    {% if errors.get(f.name) %}<div class="err">{{ errors[f.name] }}</div>{% endif %}
+  </div>
+  {% endfor %}
+  {% if m.__name__ == 'AdminUser' %}<div class="field {{ 'is-invalid' if errors.new_password }}"><label>Set new password</label><input class="input" type="password" name="new_password" autocomplete="new-password" placeholder="Leave empty to keep">{% if errors.new_password %}<div class="err">{{ errors.new_password }}</div>{% endif %}
+    <div class="hint">Roles: {% for k, v in m.ROLES.items() %}<code>{{ k }}</code> ({{ v }}){{ ', ' if not loop.last }}{% endfor %}</div></div>{% endif %}
+  {% if not readonly %}
+  <div class="row-between"><button class="btn btn-primary" type="submit">Save</button>
+    {% if not is_new %}<button class="btn btn-ghost btn-sm" name="_delete" value="1" type="submit" style="color:var(--bad)" onclick="return confirm('Delete this record permanently?')">{{ icon('trash', 'icon-sm') }} Delete</button>{% endif %}</div>
+  {% endif %}
+</form>
+{% endblock %}
+{% block scripts %}<script>
+document.querySelectorAll("[data-upload]").forEach((inp) => inp.addEventListener("change", async () => {
+  const fd = new FormData(); fd.append("file", inp.files[0]);
+  try { const r = await HQ.post("{{ url_for('admin.upload') }}", fd, true); document.getElementById(inp.dataset.upload).value = r.url; HQ.toast("Uploaded", "success"); }
+  catch (e) { HQ.toast(e.message, "error"); }
+}));
+</script>{% endblock %}

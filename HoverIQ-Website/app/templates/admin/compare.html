@@ -1,0 +1,17 @@
+{% extends "admin/base.html" %}
+{% from "admin/_rec.html" import ring, subbars, band %}
+{% block title %}Compare candidates{% endblock %}
+{% block content %}
+<a class="small" href="{{ url_for('admin.job_matches', job_id=j.id) }}">← {{ j.title }}</a>
+<h1 style="margin:8px 0 20px">Compare candidates</h1>
+<div class="grid grid-{{ rows|length if rows|length > 1 else 2 }}">
+  {% for r in rows %}{% set c = r.candidate %}
+  <div class="panel">
+    <div class="row" style="gap:14px">{{ ring(r.total) }}<div><h3 style="margin:0"><a href="{{ url_for('admin.candidate', cand_id=c.id, job=j.id) }}">{{ c.full_name }}</a></h3><div class="muted small">{{ c.headline }}</div></div></div>
+    <hr style="margin:14px 0">{{ subbars(r.sub_scores, r.weights_snapshot) }}
+    <hr style="margin:14px 0">{{ band(j, c) }}
+    <dl class="kv" style="grid-template-columns:1fr 1fr;margin-top:12px"><dt>Experience</dt><dd>{{ c.experience_years }} yrs</dd><dt>Notice</dt><dd>{{ c.notice_days }} d</dd><dt>Location</dt><dd>{{ c.location }}</dd><dt>Salary fit</dt><dd>{{ r.salary_label }}</dd></dl>
+    <ul class="small" style="margin-top:12px">{% for x in r.reasons %}<li>{{ x }}</li>{% endfor %}</ul>
+  </div>{% endfor %}
+</div>
+{% endblock %}

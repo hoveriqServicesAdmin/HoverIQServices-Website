@@ -1,0 +1,12 @@
+config:
+  APP_ENV: dev
+  SITE_URL: https://dev.hoveriq.co.in
+  SESSION_COOKIE_SECURE: "true"
+  SMTP_HOST: smtp.zoho.in             # your mail provider (required outside local)
+web:
+  replicas: 1
+  autoscaling: { enabled: false }
+ingress:
+  enabled: true
+  host: dev.hoveriq.co.in
+  tls: true

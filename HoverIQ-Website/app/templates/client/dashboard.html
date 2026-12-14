@@ -1,0 +1,81 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, img, status_badge, select %}
+{% block title %}Client portal | HoverIQ{% endblock %}
+{% block header_class %}is-static{% endblock %}
+{% block body_class %}no-hero{% endblock %}
+{% block content %}
+<div class="portal"><div class="container">
+  {% if u.company.status == 'pending' %}<div class="alert alert-warn">{{ icon('info') }} Your company account is awaiting approval by HoverIQ. You can explore products; estimates unlock after approval.</div>{% endif %}
+  <div class="portal-head">
+    <div><span class="overline">{{ u.company.name }}</span><h1 style="font-size:34px;margin:0">Welcome, {{ u.name.split()[0] }}</h1></div>
+    <div class="row"><a class="btn btn-primary" href="{{ url_for('client.studio') }}">{{ icon('sparkles', 'icon-sm') }} New estimate</a><a class="btn btn-ghost" href="{{ url_for('client.demo') }}">{{ icon('calendar', 'icon-sm') }} Request a demo</a><a class="btn btn-ghost btn-sm" href="{{ url_for('client.logout') }}">{{ icon('logout', 'icon-sm') }}</a></div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">{{ estimates|length }}</div><div class="l">Estimates</div></div>
+    <div class="kpi"><div class="v">{{ demos|length }}</div><div class="l">Demo requests</div></div>
+    <div class="kpi"><div class="v">{{ enquiries|length }}</div><div class="l">Questions</div></div>
+    <div class="kpi"><div class="v">{{ products|length }}</div><div class="l">Products to explore</div></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:2fr 1fr;align-items:start" id="cGrid">
+    <div>
+      <div class="panel" id="estimates">
+        <div class="row-between"><h3 style="margin:0">Requirements and estimates</h3><a class="btn btn-ghost btn-sm" href="{{ url_for('client.studio') }}">{{ icon('plus', 'icon-sm') }} New</a></div>
+        {% for e in estimates %}
+        <div class="list-row">
+          <div><a href="{{ url_for('client.estimate', est_id=e.id) }}"><strong>{{ e.requirement.title }}</strong></a>
+            <div class="muted small">{{ e.ref_no }} v{{ e.version }} · {{ e.created_at|dt }} · {{ e.sprints }} sprints · {{ e.engine|replace('rules', 'rule-based')|replace('claude', 'Claude-assisted') }}</div></div>
+          <div class="row">{% if e.total_inr %}<strong>₹{{ e.total_inr|lakh }}</strong>{% endif %}{{ status_badge(e.status) }}
+            {% if e.pdf_path %}<a class="btn btn-ghost btn-sm" href="{{ url_for('client.pdf', est_id=e.id) }}" aria-label="Download PDF">{{ icon('download', 'icon-sm') }} PDF</a>{% endif %}</div>
+        </div>
+        {% else %}
+        <div class="center" style="padding:24px"><p class="muted">No estimates yet. Describe your product and get a sprint plan and cost estimate in minutes.</p><a class="btn btn-primary" href="{{ url_for('client.studio') }}">Open the estimate studio</a></div>
+        {% endfor %}
+      </div>
+
+      <div class="panel" id="demos">
+        <h3>Demo requests</h3>
+        {% for d in demos %}
+        <div class="list-row"><div><strong>{{ d.products }}</strong><div class="muted small">{{ d.ref_no }} · preferred {{ d.preferred_date|dt }} {{ d.preferred_slot }}</div></div>
+          <div class="row">{{ status_badge(d.status) }}<a class="btn btn-ghost btn-sm" href="{{ url_for('client.demo_ics', demo_id=d.id) }}">{{ icon('calendar', 'icon-sm') }} .ics</a></div></div>
+        {% else %}<p class="muted">No demo requests yet. <a href="{{ url_for('client.demo') }}">Request a demo</a>.</p>{% endfor %}
+      </div>
+
+      <div class="panel" id="requests">
+        <h3>Questions and replies</h3>
+        {% for e in enquiries %}
+        {% set l = leads.get(('enquiry', e.id)) %}
+        <div class="list-row"><div><strong>{{ e.interest }}</strong><div class="muted small">{{ e.ref_no }} · {{ e.created_at|dt }} · {{ e.message|truncate(90) }}</div></div>{{ status_badge(l.status if l else e.status) }}</div>
+        {% else %}<p class="muted">No questions yet.</p>{% endfor %}
+        <form class="form" method="post" action="{{ url_for('client.ask') }}" style="margin-top:16px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {{ select('interest', 'Topic', ['Product question', 'Pricing', 'Technical question', 'Partnership', 'Support'] + products|map(attribute='name')|list) }}
+          <textarea class="textarea" name="message" placeholder="Ask the HoverIQ team anything" required style="min-height:90px"></textarea>
+          <button class="btn btn-primary btn-sm" type="submit">{{ icon('send', 'icon-sm') }} Send question</button>
+        </form>
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <h3>Explore products</h3>
+        {% for p in products %}
+        <a class="list-row" href="{{ url_for('client.product', slug=p.slug) }}" style="color:inherit">
+          <div class="row" style="gap:12px"><div class="media" style="width:52px;height:52px;border-radius:12px">{{ img(p.card_image, '') }}</div><div><strong>{{ p.name }}</strong><div class="muted small">{{ p.industry.name if p.industry else '' }}</div></div></div>
+          {{ icon('arrow-right', 'icon-sm') }}</a>
+        {% endfor %}
+      </div>
+      <div class="panel">
+        <h3>Your company</h3>
+        <div class="list-row"><span class="muted">Company</span><strong>{{ u.company.name }}</strong></div>
+        <div class="list-row"><span class="muted">Location</span><strong>{{ u.company.state or '' }} {{ u.company.country }}</strong></div>
+        {% if u.company.gstin %}<div class="list-row"><span class="muted">GSTIN</span><strong>{{ u.company.gstin }}</strong></div>{% endif %}
+        <div class="list-row"><span class="muted">Your role</span><strong>{{ 'Client admin' if u.role == 'admin' else 'Member' }}</strong></div>
+        <p class="muted small" style="margin-top:12px">To add colleagues or update details, email <a href="mailto:{{ setting('company.email') }}">{{ setting('company.email') }}</a>.</p>
+      </div>
+    </aside>
+  </div>
+</div></div>
+<style>@media (max-width: 900px) { #cGrid { grid-template-columns: 1fr !important; } }</style>
+{% endblock %}

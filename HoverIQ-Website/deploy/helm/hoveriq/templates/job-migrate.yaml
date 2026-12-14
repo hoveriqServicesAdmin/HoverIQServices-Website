@@ -1,0 +1,26 @@
+# Creates tables and loads initial content. Runs after first install and before every upgrade;
+# a failed migration stops the release (helm --atomic rolls back).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate-{{ .Release.Revision }}
+  labels: {{- include "hoveriq.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true }
+      containers:
+        - name: migrate
+          image: {{ include "hoveriq.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["migrate"]
+          env: {{- include "hoveriq.env" . | nindent 12 }}
+          envFrom: {{- include "hoveriq.envFrom" . | nindent 12 }}
+          volumeMounts: [{ name: files, mountPath: /data }]
+      volumes: {{- include "hoveriq.filesVolume" . | nindent 8 }}

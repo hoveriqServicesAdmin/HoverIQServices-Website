@@ -1,0 +1,49 @@
+{% extends "admin/base.html" %}
+{% from "components/macros.html" import icon, status_badge %}
+{% from "admin/_rec.html" import ring, subbars, band %}
+{% block title %}{{ c.full_name }}{% endblock %}
+{% block content %}
+{% if job %}<a class="small" href="{{ url_for('admin.job_matches', job_id=job.id) }}">← {{ job.title }}</a>{% else %}<a class="small" href="{{ url_for('admin.recruitment') }}">← Recruitment</a>{% endif %}
+<div class="portal-head" style="margin-top:8px"><div><span class="overline">Candidate profile · private</span><h1>{{ c.full_name or c.email }}</h1>
+  <p class="muted" style="margin:4px 0 0">{{ c.headline }} · {{ c.location }} · profile {{ c.profile_completeness }}% complete · updated {{ c.updated_at|dt }}</p></div>
+  <div class="row">{% if c.primary_resume %}<a class="btn btn-primary btn-sm" href="{{ url_for('admin.file', token=sign(c.primary_resume.file_path)) }}">{{ icon('download', 'icon-sm') }} Resume</a>{% endif %}
+    {% if c.linkedin_url %}<a class="btn btn-ghost btn-sm" href="{{ c.linkedin_url }}" target="_blank" rel="noopener">{{ icon('linkedin', 'icon-sm') }}</a>{% endif %}</div></div>
+
+<div class="grid" style="grid-template-columns:2fr 1fr;align-items:start" id="cdGrid">
+  <div>
+    {% if job and score %}
+    <div class="panel"><div class="row" style="gap:18px;align-items:center">{{ ring(score.total) }}<div><h3 style="margin:0">Match for {{ job.title }}</h3><span class="badge">{{ score.salary_label }}</span>{% if score.excluded_reason %} <span class="badge badge-bad">{{ score.excluded_reason }}</span>{% endif %}</div></div>
+      <div class="grid grid-2" style="margin-top:16px">{{ subbars(score.sub_scores, score.weights_snapshot) }}<div>{{ band(job, c) }}</div></div>
+      <h4 style="margin-top:16px">Why</h4><ul>{% for x in score.reasons %}<li>{{ x }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if c.summary %}<div class="panel"><h3>Summary</h3><p style="white-space:pre-wrap;margin:0">{{ c.summary }}</p></div>{% endif %}
+    <div class="panel"><h3>Skills</h3>
+      <div class="table-wrap" style="border:0"><table class="table"><thead><tr><th>Skill</th><th>Proficiency</th><th class="num">Years</th></tr></thead><tbody>
+        {% for s in c.skills|sort(attribute='years', reverse=True) %}<tr><td>{{ s.skill.name }}</td><td>{{ s.PROFICIENCY[s.proficiency] }}</td><td class="num">{{ s.years }}</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="panel"><h3>Work history</h3>
+      <ul class="timeline-list">{% for w in c.work_history %}<li><strong>{{ w.title }}</strong> · {{ w.company }}<div class="muted small">{{ w.start_date.strftime('%b %Y') if w.start_date else '' }} – {{ w.end_date.strftime('%b %Y') if w.end_date else 'Present' }}{% if w.location %} · {{ w.location }}{% endif %}</div>{% if w.description %}<p class="small" style="white-space:pre-wrap;margin:6px 0 0">{{ w.description }}</p>{% endif %}{% if w.skills_used %}<div class="small muted">{{ w.skills_used }}</div>{% endif %}</li>{% else %}<li class="muted">No work history added.</li>{% endfor %}</ul></div>
+    {% if c.education or c.certifications %}<div class="panel"><h3>Education and certifications</h3>
+      {% for e in c.education %}<div class="list-row"><span>{{ e.qualification }} · {{ e.institution }}</span><span class="muted">{{ e.year }}</span></div>{% endfor %}
+      {% for e in c.certifications %}<div class="list-row"><span>{{ e.name }} · {{ e.issuer }}</span><span class="muted">{{ e.year }}</span></div>{% endfor %}</div>{% endif %}
+  </div>
+  <aside class="stack">
+    <div class="panel"><h3>Compensation and availability</h3>
+      <dl class="kv" style="grid-template-columns:1fr 1fr"><dt>Current CTC</dt><dd>{{ c.current_ctc or '—' }} LPA</dd><dt>Expected (min)</dt><dd>{{ c.expected_ctc_min or '—' }} LPA</dd>
+        <dt>Expected (target)</dt><dd>{{ c.expected_ctc_target or '—' }} LPA</dd><dt>Negotiable</dt><dd>{{ 'Yes' if c.salary_negotiable else 'No' }}</dd>
+        <dt>Hike asked</dt><dd {% if c.current_ctc and ((c.expected_ctc_target - c.current_ctc) / c.current_ctc * 100) > hike_flag %}style="color:var(--bad)"{% endif %}>{{ (((c.expected_ctc_target - c.current_ctc) / c.current_ctc * 100)|round|int ~ '%') if c.current_ctc and c.expected_ctc_target else '—' }}</dd>
+        <dt>Notice</dt><dd>{{ c.notice_days }} days</dd><dt>Work mode</dt><dd>{{ c.work_mode_pref|capitalize }}</dd><dt>Relocate</dt><dd>{{ 'Yes' if c.open_to_relocate else 'No' }}</dd>
+        <dt>Preferred</dt><dd>{{ c.preferred_locations or '—' }}</dd><dt>Experience</dt><dd>{{ c.experience_years }} yrs</dd></dl></div>
+    <div class="panel"><h3>Contact</h3><p class="small" style="margin:0"><a href="mailto:{{ c.email }}">{{ c.email }}</a><br>{{ c.phone }}</p></div>
+    <form class="panel form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>Your assessment</h3>
+      <select class="select" name="rating"><option value="0">Rating…</option>{% for n in range(1, 6) %}<option value="{{ n }}">{{ '★' * n }}</option>{% endfor %}</select>
+      <textarea class="textarea" name="text" placeholder="Notes for the hiring team" style="min-height:90px"></textarea>
+      {% if job %}<div class="row"><button class="btn btn-primary btn-sm" name="decision" value="shortlist">Shortlist</button><button class="btn btn-ghost btn-sm" name="decision" value="reject">Reject</button><button class="btn btn-ghost btn-sm" name="decision" value="invite">Invite to apply</button></div>
+      {% else %}<button class="btn btn-ghost btn-sm" name="decision" value="">Save note</button>{% endif %}
+    </form>
+    <div class="panel"><h3>Team notes</h3>{% for n in notes %}<div class="list-row" style="display:block"><strong>{{ n.author.name }}</strong> <span class="muted small">{{ n.created_at|ago }}{% if n.rating %} · {{ '★' * n.rating }}{% endif %}{% if n.decision %} · {{ n.decision }}{% endif %}</span><div class="small" style="white-space:pre-wrap">{{ n.text }}</div></div>{% else %}<p class="muted small">No notes yet.</p>{% endfor %}</div>
+    <div class="panel"><h3>Applications</h3>{% for a in apps %}<div class="list-row"><span>{{ a.job.title if a.job else 'General' }}</span>{{ status_badge(a.status) }}</div>{% else %}<p class="muted small">Talent pool only.</p>{% endfor %}</div>
+  </aside>
+</div>
+<style>@media (max-width: 1000px) { #cdGrid { grid-template-columns: 1fr !important; } }</style>
+{% endblock %}

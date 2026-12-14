@@ -1,0 +1,74 @@
+{% extends "admin/base.html" %}
+{% from "components/macros.html" import icon, status_badge %}
+{% block title %}{{ l.ref_no }}{% endblock %}
+{% block content %}
+<a class="small" href="{{ url_for('admin.desk') }}">← Business desk</a>
+<div class="portal-head" style="margin-top:8px"><div><span class="overline">{{ l.type }} · {{ l.source }}</span><h1>{{ l.title }}</h1>
+  <p class="muted" style="margin:4px 0 0">{{ l.ref_no }} · received {{ l.created_at|dt('%d %b %Y %H:%M') }} UTC{% if l.value_inr %} · <strong>₹{{ l.value_inr|lakh }}</strong>{% endif %}</p></div>{{ status_badge(l.status) }}</div>
+
+<div class="grid" style="grid-template-columns:2fr 1fr;align-items:start" id="leadGrid">
+  <div>
+    <div class="panel"><h3>Contact</h3>
+      <dl class="kv"><dt>Company</dt><dd>{{ l.company_name or '—' }}</dd><dt>Contact</dt><dd>{{ l.contact_name }}</dd>
+        <dt>Email</dt><dd><a href="mailto:{{ l.email }}">{{ l.email }}</a></dd><dt>Phone</dt><dd>{{ l.phone or '—' }}</dd><dt>Product / interest</dt><dd>{{ l.product or '—' }}</dd></dl></div>
+
+    {% if related %}
+    <div class="panel"><h3>Details</h3>
+      {% if l.related_type == 'enquiry' %}
+        <div style="white-space:pre-wrap;background:var(--muted);border-radius:10px;padding:14px">{{ related.message }}</div>
+        {% if related.page_url %}<p class="small muted" style="margin-top:8px">From page: {{ related.page_url }}</p>{% endif %}
+      {% elif l.related_type == 'demo' %}
+        <dl class="kv"><dt>Products</dt><dd>{{ related.products }}</dd><dt>Preferred</dt><dd>{{ related.preferred_date|dt }} · {{ related.preferred_slot }}</dd><dt>Attendees</dt><dd>{{ related.attendees }}</dd><dt>Focus</dt><dd style="white-space:pre-wrap">{{ related.focus or '—' }}</dd></dl>
+      {% elif l.related_type == 'application' %}
+        <dl class="kv"><dt>Job</dt><dd>{{ related.job.title if related.job else 'General' }}</dd><dt>Experience</dt><dd>{{ related.experience_years }} yrs</dd><dt>Expected CTC</dt><dd>{{ related.expected_ctc or '—' }} LPA</dd></dl>
+        {% if related.cv_path %}<a class="btn btn-ghost btn-sm" style="margin-top:12px" href="{{ url_for('admin.file', token=sign(related.cv_path)) }}">{{ icon('download', 'icon-sm') }} CV</a>{% endif %}
+      {% elif l.related_type == 'estimate_req' %}
+        <div style="white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--muted);border-radius:10px;padding:14px" class="small">{{ related.text or '(uploaded document)' }}</div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if estimates %}
+    <div class="panel"><h3>Estimate versions and PDFs</h3>
+      {% for e in estimates %}
+      <div class="list-row"><div><a href="{{ url_for('admin.estimate', est_id=e.id) }}"><strong>{{ e.ref_no }} v{{ e.version }}</strong></a>
+        <div class="muted small">{{ e.created_at|dt }} · {{ e.sprints }} sprints · {{ 'Claude-assisted' if e.engine == 'claude' else 'Rule-based' }}{% if e.needs_review %} · <span style="color:var(--warn)">needs review</span>{% endif %}</div></div>
+        <div class="row"><strong>₹{{ e.total_inr|lakh }}</strong>{% if e.pdf_path %}<a class="btn btn-ghost btn-sm" target="_blank" href="{{ url_for('admin.file', token=sign(e.pdf_path), inline=1) }}">{{ icon('eye', 'icon-sm') }} View</a><a class="btn btn-ghost btn-sm" href="{{ url_for('admin.file', token=sign(e.pdf_path)) }}">{{ icon('download', 'icon-sm') }}</a>{% endif %}</div></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="panel"><h3>Notes</h3>
+      <form method="post" class="form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="note">
+        <textarea class="textarea" name="text" placeholder="Add an internal note (visible to the HoverIQ team only)" style="min-height:80px"></textarea>
+        <button class="btn btn-ghost btn-sm" type="submit">Add note</button></form>
+      <ul class="timeline-list" style="margin-top:18px">{% for n in l.notes %}<li><strong>{{ n.author.name }}</strong> <span class="muted small">{{ n.created_at|ago }}</span><div style="white-space:pre-wrap">{{ n.text }}</div></li>{% else %}<li class="muted">No notes yet.</li>{% endfor %}</ul>
+    </div>
+  </div>
+
+  <aside class="stack">
+    {% if current_user.role != 'key_people' %}
+    <form class="panel form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="update">
+      <h3>Status and owner</h3>
+      <select class="select" name="status">{% for s in statuses %}<option {% if s == l.status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+      <select class="select" name="owner_id"><option value="">Unassigned</option>{% for o in owners %}<option value="{{ o.id }}" {% if l.owner_id == o.id %}selected{% endif %}>{{ o.name }}</option>{% endfor %}</select>
+      <button class="btn btn-primary btn-sm" type="submit">Save</button></form>
+    {% if l.email %}
+    <form class="panel form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reply">
+      <h3>Reply by email</h3>
+      <input class="input" name="subject" value="Re: {{ l.title|truncate(80) }} ({{ l.ref_no }})">
+      <textarea class="textarea" name="body" style="min-height:140px">Hi {{ l.contact_name.split()[0] if l.contact_name else '' }},
+
+Thank you for reaching out to HoverIQ.
+
+Best regards,
+{{ current_user.name }}</textarea>
+      <button class="btn btn-primary btn-sm" type="submit">{{ icon('send', 'icon-sm') }} Send</button></form>
+    {% endif %}
+    {% else %}<div class="panel"><p class="muted small">Key people can read leads, view PDFs and add notes.</p></div>{% endif %}
+    {% if timeline|length > 1 %}<div class="panel"><h3>Company timeline</h3>
+      <ul class="timeline-list">{% for t in timeline %}<li><a href="{{ url_for('admin.lead', lead_id=t.id) }}">{{ t.type }}: {{ t.title|truncate(40) }}</a><div class="muted small">{{ t.created_at|dt }} · {{ t.status }}</div></li>{% endfor %}</ul></div>{% endif %}
+  </aside>
+</div>
+<style>@media (max-width: 1000px) { #leadGrid { grid-template-columns: 1fr !important; } }</style>
+{% endblock %}

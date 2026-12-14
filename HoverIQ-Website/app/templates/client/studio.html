@@ -1,0 +1,130 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon %}
+{% block title %}Estimate studio | HoverIQ{% endblock %}
+{% block header_class %}is-static{% endblock %}
+{% block body_class %}no-hero{% endblock %}
+{% block chat %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="portal" style="padding-bottom:120px"><div class="container" style="max-width:1440px">
+  <div class="portal-head" style="margin-bottom:16px">
+    <div><span class="overline">Client portal · Estimate studio</span>
+      <h1 style="font-size:32px;margin:0">{% if est %}{{ est.requirement.title }} <span class="badge badge-accent" style="vertical-align:middle">{{ est.ref_no }} v{{ est.version }}</span>{% else %}Describe your product{% endif %}</h1></div>
+    <div class="row">
+      {% if est and versions|length > 1 %}<select class="select" style="height:40px;width:auto" onchange="location=this.value" aria-label="Version">{% for v in versions %}<option value="{{ url_for('client.estimate', est_id=v.id) }}" {% if v.id == est.id %}selected{% endif %}>Version {{ v.version }} · ₹{{ v.total_inr|lakh }}</option>{% endfor %}</select>{% endif %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('client.dashboard') }}">Back to portal</a>
+    </div>
+  </div>
+
+  <div class="studio-stepper" id="stepper" aria-label="Progress">
+    {% for k, l in [('describe','Describe'),('breakdown','Breakdown'),('plan','Plan'),('cost','Cost'),('summary','Summary')] %}<span data-step="{{ k }}" class="{{ 'now' if (k == 'describe' and not est) }}"><i></i>{{ l }}</span>{% endfor %}
+  </div>
+
+  <div class="studio">
+    {# ---------- Left: input ---------- #}
+    <div class="studio-panel" id="inputPanel">
+      {% if est %}
+        <h3 style="font-size:17px">Your requirement</h3>
+        <div class="muted small" style="max-height:260px;overflow:auto;white-space:pre-wrap;border:1px solid var(--line);border-radius:10px;padding:12px;background:#FBFCFE">{{ est.requirement.text or '(from uploaded document)' }}</div>
+        {% if est.requirement.file_name %}<p class="small" style="margin-top:8px">{{ icon('file', 'icon-sm') }} {{ est.requirement.file_name }}</p>{% endif %}
+        <div class="tagline" style="margin:12px 0">{% for k, v in (est.requirement.guided or {}).items() if v %}<span class="badge">{{ v|join(', ') if v is not string else v }}</span>{% endfor %}</div>
+        <a class="btn btn-ghost btn-block" href="{{ url_for('client.studio') }}">{{ icon('plus', 'icon-sm') }} Start a new estimate</a>
+      {% else %}
+      <form id="studioForm" class="form" enctype="multipart/form-data" novalidate>
+        <div class="field"><label for="title">Project name</label><input class="input" id="title" name="title" placeholder="e.g. Clinic booking app" maxlength="200"></div>
+        <div class="field"><label for="text">Your requirement</label>
+          <textarea class="textarea" id="text" name="text" style="min-height:220px" placeholder="Describe users, key features, integrations and deadlines. Bullet points work well, for example:&#10;- Patients can book appointment slots&#10;- Patients pay online with UPI&#10;- Admin can manage doctors and schedules&#10;- Send SMS reminders"></textarea>
+          <div class="hint"><span id="wordCount">0</span> words · <a href="#" id="useExample">Use an example</a></div></div>
+        <div class="file-drop" style="padding:16px">{{ icon('upload') }}<div class="small"><strong>Or upload a document</strong> (PDF, DOCX, TXT)</div><div class="file-name"></div><input type="file" name="document" accept=".pdf,.docx,.txt,.md" aria-label="Requirement document"></div>
+        <div class="field"><label for="ptype">Product type</label><select class="select" id="ptype" name="product_type">{% for t in product_types %}<option>{{ t }}</option>{% endfor %}</select></div>
+        <div class="field"><span class="label">Platforms</span><div class="chips">{% for p in ['Web', 'Android', 'iOS'] %}<label class="chip chip-sm"><input type="checkbox" name="platforms" value="{{ p|lower }}" {% if p == 'Web' %}checked{% endif %} style="accent-color:var(--accent)"> {{ p }}</label>{% endfor %}</div></div>
+        <details><summary class="small" style="cursor:pointer;font-weight:600">More details (optional)</summary>
+          <div class="form" style="margin-top:12px">
+            <div class="field"><label for="users">Expected users</label><input class="input" id="users" name="expected_users" placeholder="e.g. 5,000 monthly"></div>
+            <div class="field"><label for="integ">Integrations</label><input class="input" id="integ" name="integrations" placeholder="e.g. Razorpay, SAP, WhatsApp"></div>
+            <div class="form-row"><div class="field"><label for="launch">Target launch</label><input class="input" type="month" id="launch" name="target_launch"></div>
+              <div class="field"><label for="cur">Currency</label><select class="select" id="cur" name="currency"><option>INR</option>{% for c in currencies %}<option>{{ c.currency }}</option>{% endfor %}</select></div></div>
+          </div></details>
+        <p class="muted small" style="margin:0">{{ icon('info', 'icon-sm') }} Your text may be processed by an AI service (Claude) to write user stories. Prices are always calculated from HoverIQ's rate card.</p>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" id="genBtn">{{ icon('sparkles', 'icon-sm') }} Generate estimate</button>
+      </form>
+      {% endif %}
+    </div>
+
+    {# ---------- Centre: live progress and backlog ---------- #}
+    <div class="studio-panel" id="livePanel" aria-live="polite">
+      <div class="row-between"><strong id="progLabel">{{ 'Ready when you are' if not est else 'Loading…' }}</strong><strong id="progPct">0%</strong></div>
+      <div class="progress" style="margin:10px 0 6px"><span id="progBar" style="width:0"></span></div>
+      <ul class="status-list" id="statusList">{% if not est %}<li><span class="st"></span>Describe your product on the left, then press Generate.</li>{% endif %}</ul>
+      <div class="row-between" style="margin-top:22px"><h3 style="font-size:16px;margin:0" id="backlogTitle">Live backlog</h3><span class="muted small" id="counts"></span></div>
+      <div class="backlog" id="backlog">
+        {% if not est %}<div class="writing">{{ icon('layers', 'icon-sm') }} Epics and user stories will appear here as they are written.</div>{% endif %}
+      </div>
+    </div>
+
+    {# ---------- Right: live estimate ---------- #}
+    <div class="est-col">
+      <div class="est-panel" id="estPanel">
+        <div class="row-between"><strong>Live estimate</strong><span class="badge" id="engineBadge" style="background:rgba(255,255,255,.12);color:#fff">{{ (est.engine|replace('rules', 'Rule-based')|replace('claude', 'Claude-assisted')) if est else '—' }}</span></div>
+        <div class="collapsible">
+          <div class="rowv" style="margin-top:10px"><span>Sprints (2 weeks)</span><b id="vSprints">–</b></div>
+          <div class="rowv"><span>Duration</span><b id="vWeeks">–</b></div>
+          <div class="rowv"><span>Development</span><b id="vDev">–</b></div>
+          <div class="rowv"><span>Maintenance</span><b id="vMaint">–</b></div>
+          <div class="rowv"><span id="vTaxName">GST</span><b id="vTax">–</b></div>
+          <hr>
+        </div>
+        <div class="muted small" style="color:#9FB0C8">Total estimate</div>
+        <div class="total" id="vTotal">–</div>
+        <div class="small" style="color:#9FB0C8" id="vTotalNote">including tax</div>
+        <div class="collapsible">
+          <div style="margin-top:16px;font-weight:600;font-size:14px">Sprint plan</div>
+          <div class="sprint-blocks" id="sprintBlocks"></div>
+          <p class="small" style="color:#C9D3E3;margin:12px 0">{{ icon('cloud', 'icon-sm') }} Infrastructure: provided and paid by the client</p>
+          <a class="btn btn-light btn-block" id="pdfBtn" href="#" aria-disabled="true" style="opacity:.45;pointer-events:none">{{ icon('download', 'icon-sm') }} Export PDF</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ---------- Summary (after completion) ---------- #}
+  <section id="summary" class="panel" style="margin-top:24px;padding:28px" hidden>
+    <div class="row-between" style="margin-bottom:8px">
+      <div><span class="overline">Summary</span><h2 style="margin:0" id="sumTitle">Your estimate</h2><p class="muted" style="margin:4px 0 0" id="sumSub"></p></div>
+      <div class="row">
+        <button class="btn btn-ghost btn-sm" id="emailBtn">{{ icon('mail', 'icon-sm') }} Email me</button>
+        <button class="btn btn-ghost btn-sm" id="proposalBtn">{{ icon('briefcase', 'icon-sm') }} Request formal proposal</button>
+        <a class="btn btn-primary btn-sm" id="pdfBtn2" href="#">{{ icon('download', 'icon-sm') }} Export PDF</a>
+      </div>
+    </div>
+    <div id="reviewNote" class="alert alert-warn" hidden>{{ icon('info') }} <div>This estimate was produced by our rule-based engine. A HoverIQ analyst will review it and may refine it.</div></div>
+    <div class="row" style="margin:16px 0;gap:16px;padding:14px;border-radius:12px;background:var(--muted)">
+      <strong class="small">What if…</strong>
+      <label class="small">Maintenance <select class="select" id="optMaint" style="height:36px;width:auto"><option value="0">None</option><option value="1" selected>1 year</option><option value="2">2 years</option><option value="3">3 years</option></select></label>
+      <label class="small">Team <select class="select" id="optSquads" style="height:36px;width:auto"><option value="1">1 squad (standard)</option><option value="2">2 squads (faster)</option></select></label>
+      <label class="small">Currency <select class="select" id="optCur" style="height:36px;width:auto"><option>INR</option>{% for c in currencies %}<option>{{ c.currency }}</option>{% endfor %}</select></label>
+      <span class="muted small">Untick stories in the Backlog tab to remove them.</span>
+      <button class="btn btn-dark btn-sm" id="saveVersion" hidden>Save as new version</button>
+    </div>
+    <div class="tabs" data-tabs role="tablist">
+      <button class="tab active" data-target="t-overview" role="tab" aria-selected="true">Overview</button>
+      <button class="tab" data-target="t-backlog" role="tab">Backlog</button>
+      <button class="tab" data-target="t-plan" role="tab">Delivery plan</button>
+      <button class="tab" data-target="t-cost" role="tab">Cost breakdown</button>
+      <button class="tab" data-target="t-assume" role="tab">Assumptions</button>
+    </div>
+    <div class="tab-panel" id="t-overview"></div>
+    <div class="tab-panel" id="t-backlog" hidden></div>
+    <div class="tab-panel" id="t-plan" hidden></div>
+    <div class="tab-panel" id="t-cost" hidden></div>
+    <div class="tab-panel" id="t-assume" hidden></div>
+  </section>
+</div></div>
+<script>
+  window.STUDIO = {
+    est: {{ ({'id': est.id, 'status': est.status, 'engine': est.engine, 'stream': url_for('client.stream', est_id=est.id), 'data': url_for('client.estimate_data', est_id=est.id), 'base': url_for('client.estimate', est_id=est.id)} if est else None)|tojson }},
+    startUrl: "{{ url_for('client.start_estimate') }}",
+  };
+</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/studio.js') }}?v={{ app_version }}" defer></script>{% endblock %}

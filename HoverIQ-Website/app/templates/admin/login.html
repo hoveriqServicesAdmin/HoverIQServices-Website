@@ -1,0 +1,19 @@
+{% extends "layouts/auth.html" %}
+{% from "components/macros.html" import field, honeypot %}
+{% set auth_image = 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1600&q=80' %}
+{% block title %}Admin sign in | HoverIQ{% endblock %}
+{% block chat %}{% endblock %}
+{% block auth_overline %}HoverIQ admin{% endblock %}
+{% block auth_headline %}Manage content, leads, estimates and hiring.{% endblock %}
+{% block auth_points %}<li>Business desk for every enquiry and estimate</li><li>Candidate recommendations with salary fit</li><li>Edit every page from the database</li>{% endblock %}
+{% block auth_form %}
+<h1 style="font-size:32px">Admin sign in</h1>
+<p class="muted">Staff only. Activity is logged.</p>
+{% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+<form class="form" method="post" data-once>
+  {{ honeypot() }}
+  {{ field('email', 'Email', type='email', required=True, attrs='autocomplete="username" autofocus') }}
+  {{ field('password', 'Password', type='password', required=True, attrs='autocomplete="current-password"') }}
+  <button class="btn btn-primary btn-lg btn-block" type="submit">Sign in</button>
+</form>
+{% endblock %}

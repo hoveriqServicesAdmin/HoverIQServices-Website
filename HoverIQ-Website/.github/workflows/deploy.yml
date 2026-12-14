@@ -1,0 +1,61 @@
+# Reusable deployment: Helm upgrade into one environment, then smoke tests.
+# Each GitHub Environment (dev, staging, prod) defines:
+#   vars:    NAMESPACE, VALUES_FILE (e.g. values-prod.yaml), SITE_URL, IMAGE
+#   secrets: KUBECONFIG (base64), SECRET_KEY, POSTGRES_PASSWORD, ADMIN_PASSWORD, SMTP_USER, SMTP_PASSWORD,
+#            ANTHROPIC_API_KEY, GOOGLE_MAPS_API_KEY, REGISTRY_PASSWORD (if the registry is private)
+name: Deploy
+on:
+  workflow_call:
+    inputs:
+      environment: { type: string, required: true }
+      tag: { type: string, required: true }
+  workflow_dispatch:
+    inputs:
+      environment: { type: choice, options: [dev, staging, prod], required: true }
+      tag: { type: string, required: true, description: "Image tag, e.g. sha-1a2b3c4 or v1.2.0" }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}       # prod requires manual approval (Environment protection rule)
+    concurrency: deploy-${{ inputs.environment }}
+    env:
+      NAMESPACE: ${{ vars.NAMESPACE || format('hoveriq-{0}', inputs.environment) }}
+      VALUES_FILE: ${{ vars.VALUES_FILE || format('values-{0}.yaml', inputs.environment) }}
+      IMAGE: ${{ vars.IMAGE || format('ghcr.io/{0}/hoveriq-web', github.repository_owner) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - uses: azure/setup-kubectl@v4
+      - name: Configure cluster access
+        run: |
+          mkdir -p ~/.kube && echo "${{ secrets.KUBECONFIG }}" | base64 -d > ~/.kube/config && chmod 600 ~/.kube/config
+          kubectl version --client
+      - name: Sync secrets
+        run: |
+          kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n "$NAMESPACE" create secret generic hoveriq-secrets \
+            --from-literal=SECRET_KEY='${{ secrets.SECRET_KEY }}' \
+            --from-literal=POSTGRES_PASSWORD='${{ secrets.POSTGRES_PASSWORD }}' \
+            --from-literal=ADMIN_PASSWORD='${{ secrets.ADMIN_PASSWORD }}' \
+            --from-literal=SMTP_USER='${{ secrets.SMTP_USER }}' \
+            --from-literal=SMTP_PASSWORD='${{ secrets.SMTP_PASSWORD }}' \
+            --from-literal=ANTHROPIC_API_KEY='${{ secrets.ANTHROPIC_API_KEY }}' \
+            --from-literal=GOOGLE_MAPS_API_KEY='${{ secrets.GOOGLE_MAPS_API_KEY }}' \
+            --dry-run=client -o yaml | kubectl apply -f -
+      - name: Back up the database before production deploys
+        if: inputs.environment == 'prod'
+        run: |
+          kubectl -n "$NAMESPACE" create job "pre-deploy-backup-${GITHUB_RUN_ID}" --from=cronjob/hoveriq-db-backup || echo "No backup CronJob yet (first install)"
+          kubectl -n "$NAMESPACE" wait --for=condition=complete "job/pre-deploy-backup-${GITHUB_RUN_ID}" --timeout=600s || true
+      - name: "Helm upgrade (atomic, rolls back automatically on failure)"
+        run: |
+          helm upgrade --install hoveriq deploy/helm/hoveriq -n "$NAMESPACE" --create-namespace \
+            -f deploy/helm/hoveriq/values.yaml -f "deploy/helm/hoveriq/$VALUES_FILE" \
+            --set image.repository="$IMAGE" --set image.tag="${{ inputs.tag }}" \
+            --atomic --wait --timeout 10m
+      - name: Smoke tests
+        run: |
+          kubectl -n "$NAMESPACE" rollout status deploy/hoveriq-web --timeout=300s
+          kubectl -n "$NAMESPACE" run smoke-${GITHUB_RUN_ID} --rm -i --restart=Never --image=curlimages/curl:8.10.1 -- \
+            sh -c 'for p in /healthz /readyz / /products /careers/; do curl -fsS -o /dev/null -w "%{http_code} $p\n" http://hoveriq-web$p || exit 1; done'

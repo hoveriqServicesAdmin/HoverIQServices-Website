@@ -1,0 +1,44 @@
+{% extends "admin/base.html" %}
+{% from "components/macros.html" import icon, status_badge %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="portal-head"><div><span class="overline">Overview</span><h1>Good to see you, {{ current_user.name.split()[0] }}</h1></div>
+  <div class="row">{% if can_desk %}<a class="btn btn-primary btn-sm" href="{{ url_for('admin.desk') }}">Open business desk</a>{% endif %}{% if can_rec %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.recruitment') }}">Recruitment</a>{% endif %}</div></div>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">{{ n_new }}</div><div class="l">New leads this week</div></div>
+  <div class="kpi"><div class="v">₹{{ pipeline_total|lakh }}</div><div class="l">Open estimate pipeline</div></div>
+  <div class="kpi"><div class="v">{{ ((won / proposals * 100) if proposals else 0)|round|int }}%</div><div class="l">Estimate → won ({{ won }}/{{ proposals or 0 }} decided)</div></div>
+  <div class="kpi"><div class="v" style="color:{{ 'var(--bad)' if overdue else 'inherit' }}">{{ overdue|length }}</div><div class="l">Leads past 24h SLA</div></div>
+</div>
+
+<div class="grid grid-2" style="align-items:start">
+  <div class="panel">
+    <h3>New leads this week by type</h3>
+    {% set mx = (by_type.values()|max) if by_type else 1 %}
+    <div class="mini-bars">{% for t in ['Enquiry', 'Chat', 'Demo', 'Estimate', 'Application'] %}<div class="b"><span>{{ t }}</span><div class="t"><span style="width:{{ (by_type.get(t, 0) / mx * 100)|round }}%"></span></div><strong style="text-align:right">{{ by_type.get(t, 0) }}</strong></div>{% endfor %}</div>
+  </div>
+  <div class="panel">
+    <h3>Pipeline value by status</h3>
+    {% set pmx = (pipeline.values()|max) if pipeline else 1 %}
+    <div class="mini-bars">{% for s in statuses %}<div class="b"><span>{{ s }}</span><div class="t"><span style="width:{{ (pipeline.get(s, 0) / pmx * 100)|round }}%;background:{{ 'var(--good)' if s == 'Won' else ('var(--bad)' if s == 'Lost' else 'var(--accent)') }}"></span></div><strong style="text-align:right">₹{{ pipeline.get(s, 0)|lakh }}</strong></div>{% endfor %}</div>
+  </div>
+  <div class="panel">
+    <h3>Recent activity</h3>
+    {% for l in recent %}
+    <a class="list-row" href="{{ url_for('admin.lead', lead_id=l.id) if can_desk else '#' }}" style="color:inherit">
+      <div><strong>{{ l.title|truncate(56) }}</strong><div class="muted small">{{ l.type }} · {{ l.company_name or l.contact_name }} · {{ l.created_at|ago }}</div></div>{{ status_badge(l.status) }}</a>
+    {% else %}<p class="muted">No leads yet.</p>{% endfor %}
+  </div>
+  <div class="stack">
+    <div class="panel"><h3>Estimates by engine</h3>
+      <div class="list-row"><span>Claude-assisted</span><strong>{{ engines.get('claude', 0) }}</strong></div>
+      <div class="list-row"><span>Rule-based fallback</span><strong>{{ engines.get('rules', 0) }}</strong></div></div>
+    <div class="panel"><h3>Top requested products</h3>
+      {% for name, n in products %}<div class="list-row"><span>{{ name }}</span><strong>{{ n }}</strong></div>{% else %}<p class="muted">No product requests yet.</p>{% endfor %}</div>
+    <div class="panel"><h3>Hiring</h3>
+      <div class="list-row"><span>Open positions</span><strong>{{ open_jobs }}</strong></div>
+      <div class="list-row"><span>Applications this week</span><strong>{{ new_apps }}</strong></div></div>
+  </div>
+</div>
+{% endblock %}

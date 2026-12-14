@@ -1,0 +1,34 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, img, page_hero, section_head, product_card %}
+{% block title %}Products | HoverIQ software products{% endblock %}
+{% block description %}Marlin Fish, OTTF, Patholab and Numbersnme: mature HoverIQ software products for eCommerce, retail, pathology labs, pharmacies and astrology.{% endblock %}
+{% block content %}
+{{ page_hero('Products built to run your business', 'Mature, proven platforms for commerce, diagnostics and wellness. Deploy in weeks, customise to fit.', 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=2400&q=80', [('Products', None)], 'Product catalogue') }}
+
+<section class="section">
+  <div class="container">
+    <div class="row-between" style="margin-bottom:32px">
+      <div class="chips" role="group" aria-label="Filter by industry">
+        <a href="{{ url_for('public.products') }}" class="chip {{ 'active' if not active }}" data-filter-chip="">All</a>
+        {% for i in industries %}<a href="?industry={{ i.slug }}" class="chip {{ 'active' if active == i.slug }}" data-filter-chip="{{ i.slug }}">{{ icon(i.icon, 'icon-sm') }} {{ i.name }}</a>{% endfor %}
+      </div>
+      <span class="muted small">{{ products|length }} product{{ 's' if products|length != 1 }}</span>
+    </div>
+    <div class="grid grid-2">
+      {% for p in products %}<div data-industry="{{ p.industry.slug if p.industry else '' }}">{{ product_card(p, loop.index0) }}</div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-muted">
+  <div class="container split">
+    <div class="reveal">
+      <span class="overline">Need something different?</span>
+      <h2>Customise a product, or build a new one</h2>
+      <p class="lead">Every HoverIQ product can be extended. For something new, describe it in our estimate studio and get a sprint plan and cost estimate in minutes.</p>
+      <div class="row"><a class="btn btn-primary btn-lg" href="{{ url_for('client.studio') }}">Get an instant estimate</a><a class="btn btn-ghost btn-lg" href="{{ url_for('client.demo') }}">Request a demo</a></div>
+    </div>
+    <div class="media rounded ratio-4x3 reveal reveal-delay-1">{{ img('https://images.unsplash.com/photo-1551434678-e076c223a692?auto=format&fit=crop&w=1400&q=80', 'Product team planning') }}</div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,113 @@
+# Check -> compile/build -> scan -> push -> deploy dev (main only).
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  security-events: write
+
+env:
+  REGISTRY: ${{ vars.REGISTRY || 'ghcr.io' }}
+  IMAGE: ${{ vars.IMAGE || format('ghcr.io/{0}/hoveriq-web', github.repository_owner) }}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 2. Check (lint + tests)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_DB: hoveriq_test, POSTGRES_USER: hoveriq, POSTGRES_PASSWORD: ci-password }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hoveriq" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: requirements-dev.txt }
+      - run: pip install -r requirements-dev.txt
+      - name: Lint (ruff) and security scan (bandit)
+        run: make lint
+      - name: Unit and integration tests
+        run: make test
+      - name: Smoke test against PostgreSQL
+        env:
+          DATABASE_URL: postgresql://hoveriq:ci-password@localhost:5432/hoveriq_test
+          ADMIN_PASSWORD: ci-admin-password
+          JOB_MODE: inline
+        run: |
+          python - <<'PY'
+          from app import create_app
+          app = create_app()
+          c = app.test_client()
+          for u in ["/", "/products", "/services", "/careers/", "/readyz"]:
+              r = c.get(u); assert r.status_code == 200, (u, r.status_code)
+          print("PostgreSQL smoke test passed")
+          PY
+      - name: Lint Docker and Helm
+        run: |
+          docker run --rm -i hadolint/hadolint:v2.12.0 < docker/Dockerfile || true
+          curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+          helm lint deploy/helm/hoveriq -f deploy/helm/hoveriq/values-prod.yaml
+          for e in local dev staging prod; do helm template t deploy/helm/hoveriq -f deploy/helm/hoveriq/values.yaml -f deploy/helm/hoveriq/values-$e.yaml > /dev/null; done
+
+  build:
+    name: 3-5. Build, scan, push
+    needs: check
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ vars.REGISTRY_USER || github.actor }}
+          password: ${{ secrets.REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}
+      - name: Build (multi-stage, compiles the app)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          build-args: APP_VERSION=${{ steps.meta.outputs.tag }}
+          tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Scan image (Trivy) - fail on critical
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+          severity: CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with: { image: "${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}", artifact-name: sbom.spdx.json }
+      - name: Push
+        if: github.event_name != 'pull_request'
+        run: docker push ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+
+  deploy-dev:
+    name: 6. Deploy dev
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: build
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: dev
+      tag: ${{ needs.build.outputs.tag }}
+    secrets: inherit

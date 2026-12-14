@@ -1,0 +1,15 @@
+# Docker Desktop Kubernetes: single node, local images, no TLS.
+image:
+  pullPolicy: Never           # use the image built by `make build` / skaffold
+config:
+  APP_ENV: local
+  SITE_URL: http://localhost:8080
+web:
+  replicas: 1
+  autoscaling: { enabled: false }
+files: { size: 2Gi }
+postgres:
+  storage: { size: 5Gi }
+backup: { enabled: true, size: 5Gi }
+ingress: { enabled: false }
+networkPolicy: { enabled: false }

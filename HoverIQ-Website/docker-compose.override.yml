@@ -1,0 +1,33 @@
+# Developer extras, applied automatically by `docker compose up` on your machine.
+# - Mailpit catches all email (UI at http://localhost:8025) so nothing reaches the real businessops inbox.
+# - pgAdmin at http://localhost:5050 for browsing the database.
+# - Postgres published on localhost:5432.
+# Remove this file (or use `make up-prod`) to run without these extras.
+services:
+  db:
+    ports: ["5432:5432"]
+  web:
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USE_TLS: "false"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+  worker:
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USE_TLS: "false"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports: ["8025:8025"]
+    networks: [backend]
+  pgadmin:
+    image: dpage/pgadmin4:8.12
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@hoveriq.co.in
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-change-me-locally}
+    ports: ["5050:80"]
+    networks: [backend]

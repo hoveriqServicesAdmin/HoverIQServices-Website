@@ -1,0 +1,32 @@
+{# Recruitment UI pieces: score ring, sub-score bars, salary band bar #}
+{% macro ring(v) -%}
+<div class="score-ring {{ 'good' if v >= 70 }}" style="--v:{{ v|round|int }}"><span>{{ v|round|int }}</span></div>
+{%- endmacro %}
+
+{% macro subbars(sub, weights) -%}
+<div class="subbars">
+  {% for k, label in [('skills','Skills'),('experience','Experience'),('salary','Salary fit'),('similarity','Resume match'),('location_notice','Location, notice')] %}
+  <span class="muted">{{ label }} <small>({{ weights.get(k, 0)|round|int }}%)</small></span><div class="track"><span style="width:{{ sub.get(k, 0) }}%;background:{{ 'var(--good)' if sub.get(k, 0) >= 80 else ('var(--warn)' if sub.get(k, 0) < 50 else 'var(--accent)') }}"></span></div><strong>{{ sub.get(k, 0)|round|int }}</strong>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro band(job, c) -%}
+{% set bmin, bmax = job.budget_ctc_min or 0, job.budget_ctc_max or 0 %}
+{% set smax = bmax * (1 + (job.stretch_pct or 0) / 100) %}
+{% set t = c.expected_ctc_target or 0 %}{% set m = c.expected_ctc_min or t %}
+{% if bmax and t %}
+  {% set lo = [bmin, m, c.current_ctc or m]|min * 0.8 %}{% set hi = [smax, t]|max * 1.12 %}{% set span = (hi - lo) or 1 %}
+  {% macro x(v) %}{{ ((v - lo) / span * 100)|round(1) }}%{% endmacro %}
+  <div class="band" aria-label="Salary expectation against budget">
+    <div class="axis"></div>
+    <div class="budget" style="left:{{ x(bmin) }};width:calc({{ x(bmax) }} - {{ x(bmin) }})"></div>
+    <div class="stretch" style="left:{{ x(bmax) }};width:calc({{ x(smax) }} - {{ x(bmax) }})"></div>
+    {% if m != t %}<div class="pin min" style="left:{{ x(m) }}"><b>min {{ m|round(1) }}</b></div>{% endif %}
+    <div class="pin" style="left:{{ x(t) }}"><b>target {{ t|round(1) }}</b></div>
+    <span class="tick" style="left:{{ x(bmin) }}">{{ bmin|round(1) }}</span><span class="tick" style="left:{{ x(bmax) }}">{{ bmax|round(1) }}</span>
+  </div>
+  <div class="muted small">Budget {{ bmin|round(1) }}–{{ bmax|round(1) }} LPA (green), stretch to {{ smax|round(1) }} (hatched).
+    {% if c.current_ctc %}Current {{ c.current_ctc|round(1) }} LPA · hike asked {{ ((t - c.current_ctc) / c.current_ctc * 100)|round|int }}%.{% endif %}</div>
+{% else %}<div class="muted small">{{ 'No budget set for this job.' if not bmax else 'Candidate has not stated a salary expectation.' }}</div>{% endif %}
+{%- endmacro %}

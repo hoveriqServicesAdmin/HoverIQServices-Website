@@ -1,0 +1,4 @@
+{% from "emails/_kv.html" import kv %}
+<h2 style="margin:0 0 6px">New client account: {{ co.name }}</h2>
+{{ kv([('Contact', u.name ~ (', ' ~ u.designation if u.designation else '')), ('Email', u.email), ('Phone', u.phone), ('Industry', co.industry), ('Location', (co.state ~ ' ' ~ co.country).strip()), ('GSTIN', co.gstin), ('Website', co.website), ('Status', co.status)]) }}
+{% if co.status == 'pending' %}<p>This account needs approval in Admin → Business desk → Client companies.</p>{% endif %}

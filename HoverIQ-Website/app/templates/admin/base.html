@@ -1,0 +1,46 @@
+{% from "components/macros.html" import icon, logo %}
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Admin{% endblock %} · HoverIQ admin</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ app_version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}?v={{ app_version }}">
+</head>
+<body class="admin" data-csrf="{{ csrf_token() }}">
+<div class="admin-shell">
+  <aside class="admin-side" id="adminSide">
+    <a class="brand" href="{{ url_for('admin.dashboard') }}">{{ logo() }}<span class="brand-name">Hover<span style="color:#9DB8FF">IQ</span> <small style="font-weight:500;color:#7F90AA;font-size:12px">admin</small></span></a>
+    <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' }}">{{ icon('grid', 'icon-sm') }} Dashboard</a>
+    {% if can_desk %}<a href="{{ url_for('admin.desk') }}" class="{{ 'active' if request.endpoint in ['admin.desk', 'admin.lead', 'admin.estimate'] }}">{{ icon('inbox', 'icon-sm') }} Business desk</a>{% endif %}
+    {% if can_rec %}<a href="{{ url_for('admin.recruitment') }}" class="{{ 'active' if request.endpoint in ['admin.recruitment', 'admin.job_matches', 'admin.candidate', 'admin.compare'] }}">{{ icon('users', 'icon-sm') }} Recruitment</a>
+    <a href="{{ url_for('admin.applications') }}" class="{{ 'active' if request.endpoint == 'admin.applications' }}">{{ icon('file', 'icon-sm') }} Applications</a>{% endif %}
+    <h6>Data</h6>
+    {% for group, items in admin_groups.items() %}
+    <details {% if request.view_args and request.view_args.get('name') in items|map(attribute=0)|list %}open{% endif %}>
+      <summary>{{ group }} {{ icon('chevron-down', 'icon-sm') }}</summary>
+      {% for name, label in items %}<a href="{{ url_for('admin.crud_list', name=name) }}" class="{{ 'active' if request.view_args and request.view_args.get('name') == name }}">{{ label }}</a>{% endfor %}
+    </details>
+    {% endfor %}
+    <h6>Site</h6>
+    <a href="{{ url_for('public.home') }}" target="_blank">{{ icon('external', 'icon-sm') }} View website</a>
+    <a href="{{ url_for('admin.logout') }}">{{ icon('logout', 'icon-sm') }} Sign out</a>
+  </aside>
+  <div class="admin-main">
+    <div class="admin-top">
+      <button class="admin-burger" onclick="document.getElementById('adminSide').classList.toggle('open')" aria-label="Menu">{{ icon('menu') }}</button>
+      <form action="{{ url_for('admin.search') }}" role="search"><input class="input" name="q" placeholder="Search leads, references, candidates…" value="{{ request.args.get('q', '') if request.endpoint == 'admin.search' else '' }}"></form>
+      <div style="margin-left:auto;text-align:right;font-size:13px"><strong>{{ current_user.name }}</strong><div class="muted">{{ role_label }}</div></div>
+    </div>
+    <div class="toasts" id="toasts">{% with messages = get_flashed_messages(with_categories=true) %}{% for cat, msg in messages %}<div class="toast {{ cat }}">{{ msg }}</div>{% endfor %}{% endwith %}</div>
+    <div class="admin-content">{% block content %}{% endblock %}</div>
+  </div>
+</div>
+<script>window.HQ = { csrf: "{{ csrf_token() }}" };</script>
+<script src="{{ url_for('static', filename='js/main.js') }}?v={{ app_version }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

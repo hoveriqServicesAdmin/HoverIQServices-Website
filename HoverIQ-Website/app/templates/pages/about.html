@@ -1,0 +1,80 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, img, page_hero, section_head, person_card, person_drawer %}
+{% block title %}About HoverIQ | Vision, mission and story{% endblock %}
+{% block description %}HoverIQ's vision, mission, values and story: a software product company that also engineers solutions for clients.{% endblock %}
+{% block content %}
+{% set hero = b.get('hero', [None])[0] %}
+{{ page_hero(hero.heading if hero else 'About HoverIQ', (hero.body_html|strip_tags) if hero else '', hero.image_url if hero else '', [('About', None)], 'Company') }}
+
+<section class="section">
+  <div class="container">
+    {{ section_head('What drives us', 'Vision, mission and promise', center=True) }}
+    <div class="grid grid-3">
+      {% for v in b.get('vision', []) %}
+      <article class="card card-pad card-lift reveal reveal-delay-{{ loop.index0 }}" style="padding:36px">
+        <div class="tile-icon">{{ icon(v.icon) }}</div>
+        <span class="overline">{{ v.overline }}</span>
+        <h3 style="font-family:var(--font-display);font-weight:500;font-size:26px">{{ v.heading }}</h3>
+        <div class="muted">{{ v.body_html|safe_html }}</div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% set story = b.get('story', [None])[0] %}
+{% if story %}
+<section class="section section-muted">
+  <div class="container split">
+    <div class="reveal"><span class="overline">{{ story.overline }}</span><h2>{{ story.heading }}</h2><div class="lead">{{ story.body_html|safe_html }}</div></div>
+    <div class="media rounded ratio-4x3 reveal reveal-delay-1">{{ img(story.image_url, 'HoverIQ story') }}</div>
+  </div>
+</section>
+{% endif %}
+
+{% if milestones %}
+<section class="section">
+  <div class="container">
+    {{ section_head('Milestones', 'Our journey so far') }}
+    <div class="timeline reveal">
+      {% for m in milestones %}<div class="tl"><div class="dot"></div><div class="year">{{ m.year }}</div><h4>{{ m.title }}</h4><p class="muted small">{{ m.description }}</p></div>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section {{ 'section-muted' if milestones }}">
+  <div class="container">
+    {{ section_head('Values', 'How we work', center=True) }}
+    <div class="grid grid-4">
+      {% for v in b.get('values', []) %}
+      <div class="feature reveal reveal-delay-{{ loop.index0 % 3 }}" style="flex-direction:column"><div class="tile-icon">{{ icon(v.icon) }}</div><div><h4>{{ v.heading }}</h4>{{ v.body_html|safe_html }}</div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if leaders %}
+<section class="section section-dark">
+  <div class="container">
+    <div class="row-between" style="margin-bottom:40px">
+      {{ section_head('Leadership', 'The people behind HoverIQ') }}
+      <a class="btn btn-outline-light" href="{{ url_for('public.leadership') }}">Full leadership team {{ icon('arrow-right', 'icon-sm') }}</a>
+    </div>
+    <div class="grid grid-4" style="color:#fff">{% for p in leaders %}{{ person_card(p, loop.index0) }}{% endfor %}</div>
+  </div>
+</section>
+{% for p in leaders %}{{ person_drawer(p) }}{% endfor %}
+{% endif %}
+
+<section class="section">
+  <div class="container">
+    <div class="cta-band reveal">
+      <div class="row-between">
+        <div><span class="overline">Our presence</span><h2>Visit us in {{ offices|map(attribute='city')|join(', ') or 'Pune' }}</h2><p>See addresses, directions and how to reach the nearest team.</p></div>
+        <a class="btn btn-light btn-lg" href="{{ url_for('public.presence') }}">{{ icon('map-pin', 'icon-sm') }} Find our offices</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

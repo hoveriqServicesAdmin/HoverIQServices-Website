@@ -1,0 +1,176 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, img, section_head, product_card, service_tile, person_card, person_drawer, field, honeypot %}
+{% block content %}
+
+{# 1. Hero carousel #}
+<section class="hero" data-carousel aria-roledescription="carousel" aria-label="Highlights">
+  {% for s in slides %}
+  <div class="hero-slide {{ 'active' if loop.first }}" role="group" aria-roledescription="slide" aria-label="{{ loop.index }} of {{ slides|length }}" aria-hidden="{{ 'false' if loop.first else 'true' }}">
+    <div class="hero-media">{{ img(s.image_url, '', priority=loop.first) }}</div>
+    <div class="container">
+      <div class="hero-content">
+        {% if s.overline %}<span class="overline">{{ s.overline }}</span>{% endif %}
+        {% if loop.first %}<h1 class="display">{{ s.headline }}</h1>{% else %}<h2 class="display">{{ s.headline }}</h2>{% endif %}
+        <p>{{ s.subline }}</p>
+        <div class="row">
+          {% if s.cta_label %}<a class="btn btn-light btn-lg" href="{{ s.cta_url }}">{{ s.cta_label }} {{ icon('arrow-right', 'icon-sm') }}</a>{% endif %}
+          {% if s.cta2_label %}<a class="btn btn-outline-light btn-lg" href="{{ s.cta2_url }}">{{ s.cta2_label }}</a>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  <div class="hero-controls"><div class="container"><div class="hero-dots">
+    {% for s in slides %}<button class="hero-dot {{ 'active' if loop.first }}" aria-label="Show slide {{ loop.index }}"></button>{% endfor %}
+    <button class="hero-pause" aria-label="Pause slideshow">{{ icon('pause', 'icon-sm') }}</button>
+  </div></div></div>
+  <span class="scroll-cue">Scroll</span>
+</section>
+
+{# 2. Trust strip #}
+<section class="trust" aria-label="Industries we serve">
+  <div class="container"><div class="row">
+    <span class="muted small" style="font-weight:600">Trusted by teams in</span>
+    {% for i, ic in [('Retail and eCommerce','cart'),('Pharmacy and diagnostics','flask'),('Aviation','globe'),('Supply chain','truck'),('Wellness','star'),('Enterprise data','database')] %}
+      <span class="trust-item">{{ icon(ic) }} {{ i }}</span>
+    {% endfor %}
+  </div></div>
+</section>
+
+{# 3. Who we are #}
+{% set intro = b.get('intro', [None])[0] %}
+<section class="section">
+  <div class="container split">
+    <div class="reveal">
+      <span class="overline">{{ intro.overline if intro else 'Who we are' }}</span>
+      <h2>{{ intro.heading if intro else 'A product company that also builds yours' }}</h2>
+      <div class="lead">{{ (intro.body_html if intro else '')|safe_html }}</div>
+      <div class="stats" style="margin:36px 0">
+        {% for s in stats %}<div><div class="stat-num"><span data-count="{{ s.value }}">{{ s.value }}</span><small>{{ s.suffix }}</small></div><div class="stat-label">{{ s.label }}</div></div>{% endfor %}
+      </div>
+      <a class="link-arrow" href="{{ intro.cta_url if intro else '/about' }}">{{ intro.cta_label if intro else 'About HoverIQ' }} {{ icon('arrow-right', 'icon-sm') }}</a>
+    </div>
+    <div class="media rounded ratio-4x3 reveal reveal-delay-1">{{ img(intro.image_url if intro else '', 'HoverIQ team at work', sizes='(max-width: 900px) 100vw, 50vw') }}</div>
+  </div>
+</section>
+
+{# 4. Product showcase #}
+<section class="section section-muted" id="products">
+  <div class="container">
+    <div class="row-between" style="margin-bottom:40px">
+      {{ section_head('Products', 'Mature products, ready for your business', 'Battle-tested platforms for commerce, diagnostics and wellness, deployable in weeks and customisable to fit.') }}
+      <a class="btn btn-ghost" href="{{ url_for('public.products') }}">View all products {{ icon('arrow-right', 'icon-sm') }}</a>
+    </div>
+    <div class="grid grid-2">{% for p in products %}{{ product_card(p, loop.index0) }}{% endfor %}</div>
+  </div>
+</section>
+
+{# 5. Services #}
+<section class="section">
+  <div class="container">
+    {{ section_head('Services', 'Engineering services that move the needle', 'From data platforms and connected graphs to agentic AI and mobile apps, delivered in transparent two-week sprints.') }}
+    <div class="grid grid-3">{% for s in services %}{{ service_tile(s, loop.index0) }}{% endfor %}</div>
+  </div>
+</section>
+
+{# 6. Why HoverIQ #}
+{% set why_intro = b.get('why_intro', [None])[0] %}
+<section class="section section-dark">
+  <div class="container split">
+    <div class="media rounded ratio-4x3 reveal">{{ img(why_intro.image_url if why_intro else '', 'Team collaborating', sizes='(max-width: 900px) 100vw, 50vw') }}</div>
+    <div>
+      <div class="reveal"><span class="overline">{{ why_intro.overline if why_intro else 'Why HoverIQ' }}</span>
+      <h2>{{ why_intro.heading if why_intro else 'Built to be trusted' }}</h2>
+      <div class="lead" style="color:#B9C4D6">{{ (why_intro.body_html if why_intro else '')|safe_html }}</div></div>
+      <div class="grid grid-2" style="margin-top:28px">
+        {% for w in b.get('why', []) %}
+        <div class="feature reveal reveal-delay-{{ loop.index0 % 3 }}"><div class="tile-icon">{{ icon(w.icon) }}</div><div><h4>{{ w.heading }}</h4>{{ w.body_html|safe_html }}</div></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{# 7. Success stories (only when case studies are published) #}
+{% if cases %}
+<section class="section">
+  <div class="container">
+    {{ section_head('Success stories', 'Outcomes our clients can measure') }}
+    <div class="grid grid-3">
+      {% for c in cases %}<article class="quote-card reveal"><div class="metric">{{ c.outcome_metric }}</div><h3>{{ c.title }}</h3><p class="muted">{{ c.industry }}</p>{% if c.quote %}<blockquote>“{{ c.quote }}”</blockquote>{% endif %}</article>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# 8. Estimate studio call to action #}
+{% set ec = b.get('estimate_cta', [None])[0] %}
+{% if ec %}
+<section class="section-sm">
+  <div class="container">
+    <div class="cta-band reveal">
+      <div class="bg">{{ img(ec.image_url, '') }}</div>
+      <div class="split" style="gap:32px">
+        <div><span class="overline">{{ ec.overline }}</span><h2>{{ ec.heading }}</h2>{{ ec.body_html|safe_html }}
+          <div class="row" style="margin-top:20px"><a class="btn btn-light btn-lg" href="{{ ec.cta_url }}">{{ ec.cta_label }} {{ icon('arrow-right', 'icon-sm') }}</a></div></div>
+        <ol class="check-list" style="color:#DCE4F2">
+          <li>Describe your idea in plain words or upload a document</li>
+          <li>Watch epics and user stories appear, live</li>
+          <li>Get a two-week sprint plan with a transparent cost breakdown</li>
+          <li>Download a branded PDF, request a formal proposal</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# 9. Leadership teaser #}
+{% if leaders %}
+<section class="section section-muted">
+  <div class="container">
+    <div class="row-between" style="margin-bottom:40px">
+      {{ section_head('Leadership', 'Led by people who build', 'Meet the team that sets HoverIQ\'s direction.') }}
+      <a class="btn btn-ghost" href="{{ url_for('public.leadership') }}">Meet our leadership {{ icon('arrow-right', 'icon-sm') }}</a>
+    </div>
+    <div class="grid grid-4">{% for p in leaders %}{{ person_card(p, loop.index0) }}{% endfor %}</div>
+  </div>
+</section>
+{% for p in leaders %}{{ person_drawer(p) }}{% endfor %}
+{% endif %}
+
+{# 10. Careers banner #}
+<section class="section-sm">
+  <div class="container">
+    <div class="cta-band reveal" style="background:#102A4D">
+      <div class="bg">{{ img('https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=2400&q=80', '') }}</div>
+      <div class="row-between">
+        <div style="max-width:620px"><span class="overline">Careers</span><h2>Build what's next with us</h2>
+          <p>{{ open_jobs }} open position{{ 's' if open_jobs != 1 }} across data, graph, product engineering and platform teams.</p></div>
+        <div class="row"><a class="btn btn-light btn-lg" href="{{ url_for('careers.index') }}">View open roles</a><a class="btn btn-outline-light btn-lg" href="{{ url_for('candidate.join') }}">Create your profile</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# 11. Contact call to action #}
+<section class="section" id="enquiry">
+  <div class="container split" style="align-items:start">
+    <div class="reveal">
+      <span class="overline">Let's talk</span>
+      <h2>Tell us about your project</h2>
+      <p class="lead">Share a few details and our team will reply within one business day. Prefer to explore first? Ask our assistant any time.</p>
+      <ul class="check-list"><li>Free discovery call with a solution architect</li><li>Indicative estimate within 48 hours</li><li>NDA available on request</li></ul>
+      <button class="btn btn-ghost" data-open-chat>{{ icon('message', 'icon-sm') }} Ask our assistant</button>
+    </div>
+    <form class="card card-pad form reveal reveal-delay-1" method="post" action="{{ url_for('public.contact') }}" data-once>
+      {{ honeypot() }}<input type="hidden" name="_inline" value="1"><input type="hidden" name="source" value="home">
+      <div class="form-row">{{ field('name', 'Full name', required=True) }}{{ field('email', 'Work email', type='email', required=True) }}</div>
+      <div class="form-row">{{ field('company', 'Company') }}{{ field('phone', 'Phone', type='tel') }}</div>
+      {{ field('message', 'How can we help?', type='textarea', required=True, placeholder='A few lines about your goals, timeline and budget') }}
+      <label class="check"><input type="checkbox" name="consent" required> I agree to HoverIQ contacting me and to the <a href="{{ url_for('public.page', slug='privacy') }}">privacy notice</a>.</label>
+      <button class="btn btn-primary btn-lg" type="submit">Send message {{ icon('send', 'icon-sm') }}</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

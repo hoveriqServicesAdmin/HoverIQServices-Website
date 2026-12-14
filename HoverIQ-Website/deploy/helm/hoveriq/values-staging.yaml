@@ -1,0 +1,16 @@
+config:
+  APP_ENV: staging
+  SITE_URL: https://staging.hoveriq.co.in
+  SESSION_COOKIE_SECURE: "true"
+  SMTP_HOST: smtp.zoho.in             # your mail provider (required outside local)
+image:
+  pullPolicy: IfNotPresent
+files:
+  accessMode: ReadWriteMany
+  storageClass: azurefile-csi        # change for your cloud
+postgres:
+  storage: { size: 20Gi, storageClass: managed-csi-premium }
+ingress:
+  enabled: true
+  host: staging.hoveriq.co.in
+  tls: true

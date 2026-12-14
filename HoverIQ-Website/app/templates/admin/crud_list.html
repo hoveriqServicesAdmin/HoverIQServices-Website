@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% from "components/macros.html" import icon %}
+{% block title %}{{ meta.label }}{% endblock %}
+{% block content %}
+<div class="portal-head"><div><span class="overline">{{ meta.group }}</span><h1>{{ meta.label }}</h1><p class="muted" style="margin:4px 0 0">{{ total }} record{{ 's' if total != 1 }}{% if meta.readonly %} · read-only{% endif %}</p></div>
+  {% if not meta.readonly %}<a class="btn btn-primary btn-sm" href="{{ url_for('admin.crud_edit', name=name) }}">{{ icon('plus', 'icon-sm') }} Add new</a>{% endif %}</div>
+{% if meta.search %}<form class="row" method="get" style="margin-bottom:14px"><input class="input" name="q" value="{{ term }}" placeholder="Search {{ meta.search|join(', ') }}" style="max-width:420px"><button class="btn btn-ghost btn-sm">Search</button>{% if term %}<a class="btn btn-ghost btn-sm" href="?">Clear</a>{% endif %}</form>{% endif %}
+<div class="table-wrap"><table class="table">
+  <thead><tr>{% for c in cols %}<th>{{ c|replace('_', ' ')|capitalize }}</th>{% endfor %}<th></th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr>{% for c in cols %}{% set v = r[c] if c in r.__table__.columns.keys() else (r|attr(c)) %}
+      <td>{% if v is sameas true %}<span class="badge badge-good">Yes</span>{% elif v is sameas false %}<span class="badge">No</span>
+        {% elif v is none %}<span class="muted">—</span>{% elif v.__table__ is defined %}{{ label(v) }}
+        {% elif v is string and (v.startswith('http') or v.startswith('/media')) and (v.endswith('q=80') or '/media/' in v) %}<img src="{{ v }}" alt="" style="width:64px;height:40px;object-fit:cover;border-radius:6px">
+        {% else %}{{ (v|string)|striptags|truncate(70) }}{% endif %}</td>{% endfor %}
+      <td style="text-align:right"><a class="btn btn-ghost btn-sm" href="{{ url_for('admin.crud_edit', name=name, obj_id=r.id) }}">{{ 'View' if meta.readonly else 'Edit' }}</a></td></tr>
+  {% else %}<tr><td colspan="{{ cols|length + 1 }}" class="center muted" style="padding:40px">No records.</td></tr>{% endfor %}</tbody></table></div>
+{% if pages > 1 %}<div class="row" style="margin-top:14px;justify-content:center">{% for p in range(1, pages + 1) %}<a class="chip chip-sm {{ 'active' if p == page }}" href="?page={{ p }}&q={{ term }}">{{ p }}</a>{% endfor %}</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "layouts/auth.html" %}
+{% from "components/macros.html" import field, select, honeypot %}
+{% set auth_image = 'https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=1600&q=80' %}
+{% block title %}Create a client account | HoverIQ{% endblock %}
+{% block auth_overline %}Client portal{% endblock %}
+{% block auth_headline %}Explore products, book demos and estimate your next build.{% endblock %}
+{% block auth_points %}<li>Gated product videos, feature sheets and brochures</li><li>Book product demos at a time that suits you</li><li>Instant AI-assisted cost estimates with PDF export</li><li>Track every request and reply in one place</li>{% endblock %}
+{% block auth_form %}
+<h1 style="font-size:32px">Create a client account</h1>
+<p class="muted">Already have an account? <a href="{{ url_for('client.login') }}">Sign in</a></p>
+<form class="form" method="post" novalidate data-once>
+  {{ honeypot() }}
+  {% if errors.form %}<div class="alert alert-error">{{ errors.form }}</div>{% endif %}
+  {{ field('company', 'Company name', errors, form, required=True, attrs='autocomplete="organization"') }}
+  <div class="form-row">{{ select('industry', 'Industry', industries, errors, form) }}{{ field('website', 'Website', errors, form, type='url', placeholder='https://') }}</div>
+  <div class="form-row">{{ select('country', 'Country', ['India', 'United Arab Emirates', 'Saudi Arabia', 'Qatar', 'United Kingdom', 'United States', 'Singapore', 'Germany', 'Australia', 'Other'], errors, form, required=True, value=form.get('country') or 'India') }}
+    {{ select('state', 'State (India)', states, errors, form, placeholder='Select state') }}</div>
+  {{ field('gstin', 'GSTIN', errors, form, hint='Optional; used for tax on estimates and invoices', attrs='maxlength="15" style="text-transform:uppercase"') }}
+  <div class="form-row">{{ field('name', 'Your name', errors, form, required=True, attrs='autocomplete="name"') }}{{ field('designation', 'Designation', errors, form) }}</div>
+  <div class="form-row">{{ field('email', 'Work email', errors, form, type='email', required=True, attrs='autocomplete="email"') }}{{ field('phone', 'Phone', errors, form, type='tel', attrs='autocomplete="tel"') }}</div>
+  {{ field('password', 'Password', errors, {}, type='password', required=True, hint='At least 10 characters with letters and numbers', attrs='autocomplete="new-password"') }}
+  <div class="{{ 'is-invalid' if errors.consent }}"><label class="check"><input type="checkbox" name="consent"> I accept the <a href="{{ url_for('public.page', slug='terms') }}" target="_blank">terms</a> and <a href="{{ url_for('public.page', slug='privacy') }}" target="_blank">privacy notice</a>.</label>{% if errors.consent %}<div class="err">{{ errors.consent }}</div>{% endif %}</div>
+  <button class="btn btn-primary btn-lg btn-block" type="submit">Create account</button>
+</form>
+{% endblock %}

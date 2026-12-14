@@ -1,0 +1,31 @@
+# Live development loop on Docker Desktop Kubernetes: `make dev` (skaffold dev --port-forward)
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: hoveriq
+build:
+  local:
+    push: false               # Docker Desktop shares images with its Kubernetes; no registry needed
+  artifacts:
+    - image: hoveriq/web
+      docker:
+        dockerfile: docker/Dockerfile
+deploy:
+  helm:
+    releases:
+      - name: hoveriq
+        chartPath: deploy/helm/hoveriq
+        namespace: hoveriq-local
+        createNamespace: true
+        valuesFiles:
+          - deploy/helm/hoveriq/values.yaml
+          - deploy/helm/hoveriq/values-local.yaml
+        setValueTemplates:
+          image.repository: "{{.IMAGE_REPO_hoveriq_web}}"
+          image.tag: "{{.IMAGE_TAG_hoveriq_web}}"
+portForward:
+  - resourceType: service
+    resourceName: hoveriq-web
+    namespace: hoveriq-local
+    port: 80
+    localPort: 8080

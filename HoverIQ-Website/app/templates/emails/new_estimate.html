@@ -1,0 +1,6 @@
+{% from "emails/_kv.html" import kv, button %}
+<h2 style="margin:0 0 6px">New estimate: {{ est.requirement.title }}</h2>
+<p style="color:#5A6474;margin:0">{{ est.ref_no }} v{{ est.version }} · {{ 'Claude-assisted' if est.engine == 'claude' else 'Rule-based (needs analyst review)' }}</p>
+{{ kv([('Company', est.company.name if est.company else ''), ('Contact', (est.user.name ~ ' · ' ~ est.user.email) if est.user else ''), ('Phone', est.user.phone if est.user else ''), ('Sprints', est.sprints ~ ' (' ~ est.weeks ~ ' weeks)'), ('Total incl. tax', '₹' ~ lakh(est.total_inr)), ('Valid until', est.valid_until.strftime('%d %b %Y') if est.valid_until else '')]) }}
+<p>The estimate PDF is attached.</p>
+{{ button(site_url ~ '/admin/estimates/' ~ est.id, 'Open estimate in admin') }}

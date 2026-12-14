@@ -1,0 +1,40 @@
+{% from "components/macros.html" import icon, field, select, honeypot %}
+{# Shared apply form. Expects: errors, form, cand, job (optional) #}
+<form class="form" method="post" enctype="multipart/form-data" data-once novalidate>
+  {{ honeypot() }}
+  {% if errors.form %}<div class="alert alert-error">{{ errors.form }}</div>{% endif %}
+  {% if cand %}
+  <div class="alert alert-info" style="display:block">
+    <strong>Signed in as {{ cand.full_name or cand.email }}.</strong>
+    {% if cand.primary_resume and cand.phone %}
+      Apply with one click using your profile and CV <em>{{ cand.primary_resume.original_name }}</em>.
+      <div class="row" style="margin-top:12px"><button class="btn btn-primary btn-sm" name="use_profile" value="1" type="submit" formnovalidate onclick="this.form.querySelector('[name=consent]').checked=true">Apply with my profile</button>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('candidate.wizard', step='basics') }}">Review profile</a></div>
+      <p class="small" style="margin:10px 0 0">By applying you accept the <a href="{{ url_for('public.page', slug='privacy') }}">privacy notice</a>. Or fill the form below to apply with different details.</p>
+    {% else %}
+      Complete your profile (phone and CV) to apply with one click. <a href="{{ url_for('candidate.wizard', step='resume') }}">Complete profile</a>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="form-row">{{ field('full_name', 'Full name', errors, form, required=True, value=form.get('full_name') or (cand.full_name if cand else ''), attrs='autocomplete="name"') }}
+    {{ field('email', 'Email', errors, form, type='email', required=True, value=form.get('email') or (cand.email if cand else ''), attrs='autocomplete="email"') }}</div>
+  <div class="form-row">{{ field('phone', 'Phone (with country code)', errors, form, type='tel', required=True, placeholder='+91 98xxxxxxx', value=form.get('phone') or (cand.phone if cand else ''), attrs='autocomplete="tel"') }}
+    {{ field('location', 'Current location', errors, form, required=True, value=form.get('location') or (cand.location if cand else '')) }}</div>
+  <div class="form-row">{{ field('experience_years', 'Total experience (years)', errors, form, type='number', required=True, attrs='min="0" max="50" step="0.5"', value=form.get('experience_years') or (cand.experience_years if cand else '')) }}
+    {{ select('notice_days', 'Notice period', [('0','Immediate'),('15','15 days'),('30','30 days'),('60','60 days'),('90','90 days')], errors, form, required=True, value=form.get('notice_days') or (cand.notice_days if cand else '')) }}</div>
+  <div class="form-row">{{ field('current_ctc', 'Current CTC (lakh per annum)', errors, form, type='number', attrs='min="0" step="0.1"', hint='Optional', value=form.get('current_ctc') or (cand.current_ctc or '' if cand else '')) }}
+    {{ field('expected_ctc', 'Expected CTC (lakh per annum)', errors, form, type='number', attrs='min="0" step="0.1"', hint='Optional', value=form.get('expected_ctc') or (cand.expected_ctc_target or '' if cand else '')) }}</div>
+  {{ field('linkedin_url', 'LinkedIn or portfolio URL', errors, form, type='url', placeholder='https://') }}
+  <div class="field {{ 'is-invalid' if errors.cv }}">
+    <label>CV <span style="color:var(--bad)">*</span></label>
+    <div class="file-drop">{{ icon('upload') }}<div><strong>Upload your CV</strong> or drag it here</div><div class="small">PDF, DOC or DOCX, up to {{ config.MAX_UPLOAD_MB }} MB</div><div class="file-name"></div>
+      <input type="file" name="cv" accept=".pdf,.doc,.docx" aria-label="CV file"></div>
+    {% if errors.cv %}<div class="err">{{ errors.cv }}</div>{% endif %}
+  </div>
+  {% if job %}{% for q in job.questions %}
+    {{ field('q_' ~ q.id, q.question, errors, form, type='textarea' if q.field_type == 'textarea' else 'text', required=q.is_required, attrs='maxlength="2000" style="min-height:90px"') }}
+  {% endfor %}{% endif %}
+  {{ field('cover_note', 'Cover note', errors, form, type='textarea', attrs='maxlength="1000"', hint='Optional, up to 1,000 characters') }}
+  <div class="{{ 'is-invalid' if errors.consent }}"><label class="check"><input type="checkbox" name="consent" {% if form.get('consent') %}checked{% endif %}> I consent to HoverIQ processing my application as described in the <a href="{{ url_for('public.page', slug='privacy') }}" target="_blank">privacy notice</a>. CVs of guest applications are kept for 12 months.</label>{% if errors.consent %}<div class="err">{{ errors.consent }}</div>{% endif %}</div>
+  <button class="btn btn-primary btn-lg btn-block" type="submit">Submit application</button>
+</form>

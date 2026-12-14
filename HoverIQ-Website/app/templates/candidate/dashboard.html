@@ -1,0 +1,67 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, status_badge %}
+{% block title %}My profile | HoverIQ careers{% endblock %}
+{% block header_class %}is-static{% endblock %}
+{% block body_class %}no-hero{% endblock %}
+{% block content %}
+<div class="portal"><div class="container">
+  <div class="portal-head">
+    <div><span class="overline">Candidate portal</span><h1 style="font-size:34px;margin:0">Hello, {{ (c.full_name or 'there').split()[0] }}</h1><p class="muted" style="margin:4px 0 0">{{ c.headline or 'Complete your profile to get matched to roles.' }}</p></div>
+    <div class="row"><a class="btn btn-ghost btn-sm" href="{{ url_for('careers.index') }}">Browse jobs</a><a class="btn btn-ghost btn-sm" href="{{ url_for('candidate.logout') }}">{{ icon('logout', 'icon-sm') }} Sign out</a></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:2fr 1fr;align-items:start" id="dashGrid">
+    <div>
+      <div class="panel">
+        <div class="row-between"><h3 style="margin:0">Profile completeness</h3><strong>{{ c.profile_completeness }}%</strong></div>
+        <div class="progress" style="margin:12px 0 16px"><span style="width:{{ c.profile_completeness }}%"></span></div>
+        <div class="stepper" style="margin:0">
+          {% for key, label in steps %}<a href="{{ url_for('candidate.wizard', step=key) }}" class="{{ 'done' if (key=='resume' and c.resumes) or (key=='basics' and c.phone) or (key=='skills' and c.skills|length >= 3) or (key=='experience' and c.work_history) or (key=='preferences' and c.expected_ctc_target) }}"><span class="n">{{ loop.index }}</span>{{ label }}</a>{% endfor %}
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Recommended for you</h3>
+        {% for r in recs %}
+        <div class="list-row">
+          <div><a href="{{ url_for('careers.job', slug=r.job.slug) }}"><strong>{{ r.job.title }}</strong></a><div class="muted small">{{ r.job.location }} · {{ r.job.work_mode|capitalize }} · {{ r.job.experience_min }}–{{ r.job.experience_max }} yrs</div></div>
+          <div class="row"><span class="badge badge-{{ 'good' if r.total >= 70 else 'accent' }}">{{ r.total|round|int }}% match</span><a class="btn btn-primary btn-sm" href="{{ url_for('careers.job', slug=r.job.slug) }}">View</a></div>
+        </div>
+        {% else %}<p class="muted">Add your skills, experience and salary expectations to see matching roles.</p>{% endfor %}
+      </div>
+
+      <div class="panel" id="applications">
+        <h3>My applications</h3>
+        {% for a in apps %}
+        <div class="list-row">
+          <div><strong>{{ a.job.title if a.job else 'General application' }}</strong><div class="muted small">{{ a.reference_no }} · applied {{ a.created_at|dt }}</div></div>
+          <div class="row">{{ status_badge(a.status) }}
+            {% if a.status not in ['Hired', 'Withdrawn', 'Rejected'] %}<form method="post" action="{{ url_for('candidate.withdraw', app_id=a.id) }}" onsubmit="return confirm('Withdraw this application?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost btn-sm">Withdraw</button></form>{% endif %}</div>
+        </div>
+        {% else %}<p class="muted">No applications yet. <a href="{{ url_for('careers.index') }}">Browse open roles</a>.</p>{% endfor %}
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <h3>Snapshot</h3>
+        <div class="list-row"><span class="muted">Experience</span><strong>{{ c.experience_years }} yrs</strong></div>
+        <div class="list-row"><span class="muted">Skills</span><strong>{{ c.skills|length }}</strong></div>
+        <div class="list-row"><span class="muted">Expected CTC</span><strong>{{ c.expected_ctc_target or '–' }}{{ ' LPA' if c.expected_ctc_target }}</strong></div>
+        <div class="list-row"><span class="muted">Notice</span><strong>{{ c.notice_days }} days</strong></div>
+        <div class="list-row"><span class="muted">Talent pool</span><strong>{{ 'Yes' if c.in_talent_pool else 'No' }}</strong></div>
+        <a class="btn btn-ghost btn-sm btn-block" style="margin-top:12px" href="{{ url_for('candidate.wizard', step='basics') }}">{{ icon('edit', 'icon-sm') }} Edit profile</a>
+      </div>
+      <div class="panel">
+        <h3>Privacy</h3>
+        <p class="muted small">Only HoverIQ admins and hiring managers can see your profile, CV and salary details.</p>
+        <a class="btn btn-ghost btn-sm btn-block" href="{{ url_for('candidate.export_data') }}">{{ icon('download', 'icon-sm') }} Download my data</a>
+        <details style="margin-top:12px"><summary class="small" style="cursor:pointer;color:var(--bad)">Delete my profile</summary>
+          <form method="post" action="{{ url_for('candidate.delete_account') }}" class="form" style="margin-top:10px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input class="input" name="confirm" placeholder="Type DELETE to confirm"><button class="btn btn-danger btn-sm">Delete permanently</button></form></details>
+      </div>
+    </aside>
+  </div>
+</div></div>
+<style>@media (max-width: 900px) { #dashGrid { grid-template-columns: 1fr !important; } }</style>
+{% endblock %}

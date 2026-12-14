@@ -1,0 +1,6 @@
+<h2 style="margin:0 0 10px">Your HoverIQ estimate is ready</h2>
+<p>Hi {{ est.user.name.split()[0] if est.user else 'there' }},</p>
+<p>Here is your indicative estimate for <strong>{{ est.requirement.title }}</strong> (reference {{ est.ref_no }} v{{ est.version }}): about <strong>₹{{ lakh(est.total_inr) }}</strong> including tax, delivered in <strong>{{ est.sprints }} two-week sprints</strong> ({{ est.weeks }} weeks).</p>
+<p>The full breakdown is attached as a PDF. Infrastructure is provided and paid for by you and is not included.</p>
+<p><a href="{{ site_url }}/clients/estimate/{{ est.id }}" style="color:#2F6BFF;font-weight:600">Open it in your client portal</a> to adjust options or request a formal proposal.</p>
+<p>Regards,<br>The HoverIQ team</p>

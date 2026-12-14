@@ -1,0 +1,66 @@
+{% extends "admin/base.html" %}
+{% from "components/macros.html" import icon, status_badge %}
+{% from "admin/_rec.html" import ring, subbars, band %}
+{% block title %}{{ j.title }} · recommendations{% endblock %}
+{% block content %}
+<a class="small" href="{{ url_for('admin.recruitment') }}">← Recruitment</a>
+<div class="portal-head" style="margin-top:8px">
+  <div><span class="overline">Recommended candidates</span><h1>{{ j.title }}</h1>
+    <p class="muted" style="margin:4px 0 0">{{ j.location }} · {{ j.work_mode }} · {{ j.experience_min }}–{{ j.experience_max }} yrs · budget {{ j.budget_ctc_min|round(1) }}–{{ j.budget_ctc_max|round(1) }} LPA (+{{ j.stretch_pct|int }}% stretch) · salary {{ 'is a hard filter' if j.salary_is_hard_filter else 'is score-only' }}</p>
+    <div class="tagline" style="margin-top:8px">{% for s in j.skills %}<span class="badge {{ 'badge-accent' if s.importance == 'must' }}">{{ s.skill.name }}{% if s.min_years %} {{ s.min_years|int }}+y{% endif %}</span>{% endfor %}</div></div>
+  <div class="row"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost btn-sm">Recalculate</button></form>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.crud_edit', name='jobs', obj_id=j.id) }}">{{ icon('edit', 'icon-sm') }} Edit job</a></div>
+</div>
+
+<div class="row-between" style="margin-bottom:14px">
+  <div class="tabs" style="margin:0;border:0">
+    {% for k, label in [('recommended','Recommended'),('applicants','Applicants'),('excluded','Not recommended')] %}<a class="tab {{ 'active' if tab == k }}" href="?tab={{ k }}">{{ label }}</a>{% endfor %}</div>
+  <form class="row" method="get"><input type="hidden" name="tab" value="{{ tab }}">
+    <label class="small">Score ≥ <input class="input" style="width:80px;height:36px" type="number" name="min" value="{{ args.get('min', '') }}"></label>
+    <label class="small">Notice ≤ <select class="select" name="notice" style="height:36px;width:auto"><option value="">Any</option>{% for d in [15,30,60,90] %}<option {% if args.get('notice') == d|string %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+    <label class="check"><input type="checkbox" name="budget" value="1" {% if args.get('budget') %}checked{% endif %}> Within budget</label>
+    <button class="btn btn-ghost btn-sm">Apply</button></form>
+</div>
+<p class="muted small">Weights: skills {{ weights.skills|round|int }}%, experience {{ weights.experience|round|int }}%, salary {{ weights.salary|round|int }}%, resume similarity {{ weights.similarity|round|int }}%, location and notice {{ weights.location_notice|round|int }}%. Name, photo, gender, age and college are never scored.</p>
+
+<form id="compareForm" action="{{ url_for('admin.compare') }}"><input type="hidden" name="job" value="{{ j.id }}"><input type="hidden" name="ids" id="cmpIds">
+  <div class="row" style="margin-bottom:12px"><button class="btn btn-dark btn-sm" type="submit" id="cmpBtn" disabled>Compare selected (max 3)</button></div></form>
+
+{% for r in rows %}{% set c = r.candidate %}{% set a = applicants.get(c.id) %}
+<article class="cand-card">
+  <div class="stack" style="text-align:center">{{ ring(r.total) }}<input type="checkbox" class="cmp" value="{{ c.id }}" aria-label="Compare {{ c.full_name }}"></div>
+  <div>
+    <div class="row" style="gap:8px"><h3><a href="{{ url_for('admin.candidate', cand_id=c.id, job=j.id) }}">{{ c.full_name or c.email }}</a></h3>
+      {% if a %}{{ status_badge(a.status) }}<span class="badge">Applied</span>{% else %}<span class="badge">Talent pool</span>{% endif %}
+      <span class="badge {{ 'badge-good' if r.salary_label in ['Within budget', 'Below band: check level fit'] else ('badge-warn' if r.salary_label in ['Negotiable', 'Above budget, within stretch'] else 'badge-bad') }}">{{ r.salary_label }}</span></div>
+    <div class="muted small">{{ c.headline }} · {{ c.experience_years }} yrs · {{ c.location }} · notice {{ c.notice_days }} days</div>
+    {% if r.excluded_reason %}<div class="alert alert-error small" style="margin:10px 0 0">{{ r.excluded_reason }}</div>{% endif %}
+    <div class="grid grid-2" style="margin-top:12px;gap:18px">
+      <div>{{ subbars(r.sub_scores, r.weights_snapshot or weights) }}</div>
+      <div>{{ band(j, c) }}</div>
+    </div>
+    <div class="tagline" style="margin-top:10px">{% set have = c.skills|map(attribute='skill_id')|list %}
+      {% for s in j.skills %}<span class="badge {{ 'badge-good' if s.skill_id in have else ('badge-bad' if s.importance == 'must' else '') }}">{{ '✓' if s.skill_id in have else '✗' }} {{ s.skill.name }}</span>{% endfor %}</div>
+    <details style="margin-top:8px"><summary class="small" style="cursor:pointer;font-weight:600">Why this candidate</summary><ul class="small">{% for x in r.reasons %}<li>{{ x }}</li>{% endfor %}</ul></details>
+  </div>
+  <div class="stack"><a class="btn btn-primary btn-sm" href="{{ url_for('admin.candidate', cand_id=c.id, job=j.id) }}">Open profile</a>
+    {% if c.primary_resume %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.file', token=sign(c.primary_resume.file_path)) }}">{{ icon('download', 'icon-sm') }} CV</a>{% endif %}</div>
+</article>
+{% else %}<div class="panel center muted" style="padding:40px">No candidates in this view yet.</div>{% endfor %}
+
+{% if tab == 'applicants' and guest_apps %}
+<h3 style="margin-top:28px">Guest applicants (no profile)</h3>
+<div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Experience</th><th>Expected CTC</th><th>Notice</th><th>Status</th><th></th></tr></thead><tbody>
+{% for a in guest_apps %}<tr><td><strong>{{ a.full_name }}</strong><div class="muted small">{{ a.email }}</div></td><td>{{ a.experience_years }} yrs</td><td>{{ a.expected_ctc or '—' }} LPA</td><td>{{ a.notice_days }} d</td><td>{{ status_badge(a.status) }}</td>
+  <td>{% if a.cv_path %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.file', token=sign(a.cv_path)) }}">CV</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+document.addEventListener("change", (e) => {
+  if (!e.target.classList.contains("cmp")) return;
+  const sel = [...document.querySelectorAll(".cmp:checked")];
+  if (sel.length > 3) { e.target.checked = false; return; }
+  document.getElementById("cmpIds").value = sel.map((x) => x.value).join(",");
+  document.getElementById("cmpBtn").disabled = sel.length < 2;
+});
+</script>{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, img, page_hero, section_head, person_card, person_drawer %}
+{% block title %}Leadership | HoverIQ{% endblock %}
+{% block description %}Meet HoverIQ's leadership team: Chief Executive Officers Neha Manjare and Pramodini Parab, and the people who lead technology, finance and delivery.{% endblock %}
+{% block content %}
+{% set intro = b.get('intro', [None])[0] %}
+{{ page_hero(intro.heading if intro else 'Leadership', (intro.body_html|strip_tags) if intro else '', intro.image_url if intro else '', [('About', url_for('public.about')), ('Leadership', None)], 'Company') }}
+
+<section class="section">
+  <div class="container">
+    {{ section_head('Executive team', 'Setting direction, standing behind every release') }}
+    <div class="grid grid-4">{% for p in leaders %}{{ person_card(p, loop.index0) }}{% endfor %}</div>
+    <p class="muted small" style="margin-top:24px">Select a profile to read the full biography.</p>
+  </div>
+</section>
+
+{% if depts %}
+<section class="section section-muted">
+  <div class="container">
+    {{ section_head('Key people', 'The leaders behind our practices') }}
+    {% for dept, people in depts.items() %}
+      <h3 style="margin:32px 0 16px">{{ dept }}</h3>
+      <div class="grid grid-4">{% for p in people %}{{ person_card(p, loop.index0) }}{% endfor %}</div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% for p in leaders %}{{ person_drawer(p) }}{% endfor %}
+{% for d, ps in depts.items() %}{% for p in ps %}{{ person_drawer(p) }}{% endfor %}{% endfor %}
+
+<section class="section">
+  <div class="container"><div class="cta-band reveal"><div class="row-between">
+    <div><h2>Want to build with this team?</h2><p>We are hiring across data, graph, product engineering and platform.</p></div>
+    <a class="btn btn-light btn-lg" href="{{ url_for('careers.index') }}">See open roles</a>
+  </div></div></div>
+</section>
+{% endblock %}

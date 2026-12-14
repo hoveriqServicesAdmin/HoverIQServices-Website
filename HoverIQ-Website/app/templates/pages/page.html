@@ -1,0 +1,10 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import breadcrumb %}
+{% block title %}{{ p.seo_title or p.title }} | HoverIQ{% endblock %}
+{% block description %}{{ p.seo_description or p.subtitle }}{% endblock %}
+{% block header_class %}is-static{% endblock %}
+{% block body_class %}no-hero{% endblock %}
+{% block content %}
+<section class="plain-hero"><div class="container container-narrow">{{ breadcrumb([(p.title, None)]) }}<h1>{{ p.title }}</h1><p class="lead">{{ p.subtitle }}</p></div></section>
+<section class="section-sm"><div class="container container-narrow prose">{{ p.body_html|safe_html }}<p class="muted small" style="margin-top:40px">Last updated {{ p.updated_at|dt }}</p></div></section>
+{% endblock %}

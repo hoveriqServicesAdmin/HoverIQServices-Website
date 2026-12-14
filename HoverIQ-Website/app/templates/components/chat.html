@@ -1,0 +1,21 @@
+{% from "components/macros.html" import icon, logo %}
+{% set _parts = request.path.strip('/').split('/') %}
+{% set chat_scope_val = ('product:' ~ _parts[1]) if (_parts[0] == 'products' and _parts|length > 1) else (('service:' ~ _parts[1]) if (_parts[0] == 'services' and _parts|length > 1) else ('careers' if _parts[0] == 'careers' else '')) %}
+<button class="chat-bubble" id="chatBubble" aria-label="Open chat assistant" aria-controls="chatPanel" aria-expanded="false">
+  {{ icon('message') }}<span class="ping" id="chatPing" hidden></span>
+</button>
+<div class="chat-tip" id="chatTip" role="status"></div>
+<section class="chat-panel" id="chatPanel" aria-label="Ask HoverIQ chat assistant" data-scope="{{ chat_scope_val }}">
+  <div class="chat-head">
+    <div class="avatar">{{ logo('icon') }}</div>
+    <div><strong>Ask HoverIQ</strong><small id="chatStatus">Online · replies instantly</small></div>
+    <button type="button" id="chatClose" aria-label="Close chat">{{ icon('x') }}</button>
+  </div>
+  <div class="chat-body" id="chatBody" aria-live="polite"></div>
+  <div class="chat-human"><button type="button" id="chatHuman">Talk to a human</button></div>
+  <form class="chat-foot" id="chatForm" autocomplete="off">
+    <label for="chatInput" class="hp">Message</label>
+    <input id="chatInput" maxlength="1000" placeholder="Type your question…" aria-label="Your message">
+    <button class="send" type="submit" aria-label="Send">{{ icon('send', 'icon-sm') }}</button>
+  </form>
+</section>

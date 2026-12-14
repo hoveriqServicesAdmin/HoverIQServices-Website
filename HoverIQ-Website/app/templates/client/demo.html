@@ -1,0 +1,28 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, img, field, select %}
+{% block title %}Request a demo | HoverIQ client portal{% endblock %}
+{% block header_class %}is-static{% endblock %}
+{% block body_class %}no-hero{% endblock %}
+{% block content %}
+<div class="portal"><div class="container" style="max-width:980px">
+  <div class="portal-head"><div><span class="overline">Client portal</span><h1 style="font-size:34px;margin:0">Request a product demo</h1><p class="muted" style="margin:6px 0 0">Pick the products and a preferred time. We'll confirm by email with a meeting link.</p></div>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('client.dashboard') }}">Back to portal</a></div>
+  <form class="panel form" method="post" novalidate data-once style="padding:32px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field {{ 'is-invalid' if errors.products }}"><span class="label">Products *</span>
+      <div class="grid grid-2">
+        {% for p in products %}
+        <label class="card" style="display:flex;gap:14px;align-items:center;padding:14px;cursor:pointer">
+          <input type="checkbox" name="products" value="{{ p.name }}" {% if p.name == preselect or p.name in request.form.getlist('products') %}checked{% endif %} style="width:20px;height:20px;accent-color:var(--accent)">
+          <div class="media" style="width:56px;height:56px;border-radius:12px;flex:none">{{ img(p.card_image, '') }}</div>
+          <div><strong>{{ p.name }}</strong><div class="muted small">{{ p.tagline|truncate(54) }}</div></div>
+        </label>{% endfor %}
+      </div>{% if errors.products %}<div class="err">{{ errors.products }}</div>{% endif %}</div>
+    <div class="form-row">{{ field('preferred_date', 'Preferred date', errors, form, type='date', required=True, attrs='min="' ~ today ~ '"') }}
+      {{ select('preferred_slot', 'Preferred time', slots, errors, form, required=True) }}</div>
+    <div class="form-row">{{ field('attendees', 'Number of attendees', errors, form, type='number', value=form.get('attendees') or 2, attrs='min="1" max="50"') }}<div></div></div>
+    {{ field('focus', 'What should we focus on?', errors, form, type='textarea', placeholder='Your use case, current tools, must-have features…') }}
+    <div class="row-between"><span class="muted small">{{ icon('info', 'icon-sm') }} Times shown in IST. We'll adapt to your time zone.</span><button class="btn btn-primary btn-lg" type="submit">Request demo</button></div>
+  </form>
+</div></div>
+{% endblock %}

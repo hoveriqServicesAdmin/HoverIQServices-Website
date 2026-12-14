@@ -1,0 +1,47 @@
+{% extends "admin/base.html" %}
+{% from "components/macros.html" import icon, status_badge %}
+{% block title %}{{ est.ref_no }} v{{ est.version }}{% endblock %}
+{% block content %}
+{% set t = est.totals or {} %}
+<a class="small" href="{{ url_for('admin.desk', q=est.ref_no) }}">← Business desk</a>
+<div class="portal-head" style="margin-top:8px"><div><span class="overline">Estimate · {{ 'Claude-assisted (' ~ est.model ~ ')' if est.engine == 'claude' else 'Rule-based fallback' }}</span>
+  <h1>{{ est.requirement.title }}</h1><p class="muted" style="margin:4px 0 0">{{ est.ref_no }} v{{ est.version }} · {{ est.company.name if est.company else '' }} · {{ est.user.name if est.user else '' }} · {{ est.created_at|dt }}</p></div>
+  <div class="row">{{ status_badge(est.status) }}{% if est.pdf_path %}<a class="btn btn-ghost btn-sm" target="_blank" href="{{ url_for('admin.file', token=sign(est.pdf_path), inline=1) }}">{{ icon('eye', 'icon-sm') }} View PDF</a>{% endif %}</div></div>
+
+{% if est.needs_review %}<div class="alert alert-warn">{{ icon('info') }} <div>Rule-based estimate: review the backlog and either approve it or re-issue a refined version.</div></div>{% endif %}
+
+<div class="kpis">
+  <div class="kpi"><div class="v">₹{{ (t.total or 0)|lakh }}</div><div class="l">Total incl. tax</div></div>
+  <div class="kpi"><div class="v">{{ t.sprints or 0 }}</div><div class="l">Sprints ({{ t.weeks or 0 }} weeks)</div></div>
+  <div class="kpi"><div class="v">₹{{ (t.development or 0)|lakh }}</div><div class="l">Development</div></div>
+  <div class="kpi"><div class="v">₹{{ (t.per_sprint or 0)|lakh }}</div><div class="l">Per sprint</div></div>
+</div>
+
+<div class="grid" style="grid-template-columns:2fr 1fr;align-items:start" id="eGrid">
+  <div class="panel"><h3>Backlog</h3>
+    {% for e in est.backlog.get('epics', []) %}
+    <details class="epic-card" style="margin-bottom:10px" {% if loop.first %}open{% endif %}><summary style="list-style:none;padding:12px 14px;background:#FAFBFD;cursor:pointer;display:flex;justify-content:space-between"><strong>{{ e.title }}</strong><span class="badge">{{ e.stories|length }} stories · {{ e.stories|sum(attribute='points') }} pts</span></summary>
+      <div class="stories">{% for s in e.stories %}<div class="story"><span class="pts">{{ s.points }}</span><div><div class="t">{{ s.title }}</div><div class="s">{{ s.story }}</div>{% if s.tasks %}<div class="s" style="margin-top:4px">{% for tk in s.tasks %}<span class="badge" style="margin:2px">{{ tk.discipline }} · {{ tk.hours }}h</span>{% endfor %}</div>{% endif %}</div><span class="badge">{{ s.priority }}</span></div>{% endfor %}</div></details>
+    {% endfor %}
+    {% if est.backlog.get('questions') %}<h3 style="margin-top:20px">Open questions</h3><ul>{% for q in est.backlog.questions %}<li>{{ q }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <aside class="stack">
+    <div class="panel"><h3>Cost</h3>
+      {% for label, key in [('Resourcing','resourcing'),('Contingency','contingency'),('Development','development'),('Maintenance','maintenance'),('Subtotal','subtotal'),('Tax','tax_amount'),('Total','total')] %}
+      <div class="list-row"><span class="{{ 'muted' if key not in ['development', 'total'] }}">{{ label }}{% if key == 'tax_amount' and t.tax %} ({{ t.tax.name }}){% endif %}</span><strong>₹{{ (t.get(key) or 0)|inr }}</strong></div>{% endfor %}
+      {% if t.missing_rates %}<div class="alert alert-error small">Missing day rates for: {{ t.missing_rates|join(', ') }}. Add them in Rate card.</div>{% endif %}
+    </div>
+    {% if current_user.has_role('sales', 'delivery_analyst') %}
+    <form class="panel form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>Review</h3>
+      {% if est.needs_review or est.status == 'review' %}<button class="btn btn-primary btn-sm" name="action" value="approve">Approve and send to client</button>{% endif %}
+      <label class="small">Maintenance years <select class="select" name="maintenance_years">{% for y in [0,1,2,3] %}<option {% if y == (est.options or {}).get('maintenance_years', 1) %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+      <label class="small">Squads <select class="select" name="squads">{% for y in [1,2,3] %}<option {% if y == (est.options or {}).get('squads', 1) %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+      <button class="btn btn-ghost btn-sm" name="action" value="reissue">Re-issue as new version</button>
+      <p class="muted small" style="margin:0">To change rates or rules, edit Rate card, Team templates or Estimation rules, then re-issue.</p>
+    </form>{% endif %}
+    <div class="panel"><h3>Versions</h3>{% for v in versions %}<div class="list-row"><a href="{{ url_for('admin.estimate', est_id=v.id) }}">v{{ v.version }}</a><span>₹{{ v.total_inr|lakh }}</span></div>{% endfor %}</div>
+  </aside>
+</div>
+<style>@media (max-width: 1000px) { #eGrid { grid-template-columns: 1fr !important; } }</style>
+{% endblock %}

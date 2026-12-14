@@ -1,0 +1,16 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, img, logo %}
+{% block header_class %}is-static{% endblock %}
+{% block body_class %}no-hero{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="auth" style="padding-top:68px">
+  <aside class="auth-media">
+    {{ img(auth_image|default('https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1600&q=80'), '', priority=True) }}
+    <div><span class="overline" style="color:#9DB8FF">{% block auth_overline %}{% endblock %}</span>
+      <h2 style="font-family:var(--font-display);font-weight:500;font-size:clamp(28px,3vw,40px);max-width:460px">{% block auth_headline %}{% endblock %}</h2></div>
+    <ul class="check-list" style="color:#DCE4F2;max-width:420px">{% block auth_points %}{% endblock %}</ul>
+  </aside>
+  <div class="auth-form"><div class="inner">{% block auth_form %}{% endblock %}</div></div>
+</div>
+{% endblock %}

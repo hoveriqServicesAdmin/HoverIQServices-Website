@@ -1,0 +1,20 @@
+{% extends "layouts/auth.html" %}
+{% from "components/macros.html" import field, honeypot %}
+{% set auth_image = 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1600&q=80' %}
+{% block title %}Create your candidate profile | HoverIQ careers{% endblock %}
+{% block auth_overline %}Careers{% endblock %}
+{% block auth_headline %}One profile. Every opportunity at HoverIQ.{% endblock %}
+{% block auth_points %}<li>Upload your resume once, and we pre-fill the rest</li><li>Apply to any role with one click</li><li>Get matched to new openings automatically</li><li>Private: visible only to HoverIQ hiring teams</li>{% endblock %}
+{% block auth_form %}
+<h1 style="font-size:32px">Create your profile</h1>
+<p class="muted">Already registered? <a href="{{ url_for('candidate.login') }}">Sign in</a></p>
+<form class="form" method="post" novalidate data-once>
+  {{ honeypot() }}
+  {% if errors.form %}<div class="alert alert-error">{{ errors.form }}</div>{% endif %}
+  {{ field('full_name', 'Full name', errors, form, required=True, attrs='autocomplete="name"') }}
+  {{ field('email', 'Email', errors, form, type='email', required=True, attrs='autocomplete="email"') }}
+  {{ field('password', 'Password', errors, {}, type='password', required=True, hint='At least 10 characters with letters and numbers', attrs='autocomplete="new-password" minlength="10"') }}
+  <div class="{{ 'is-invalid' if errors.consent }}"><label class="check"><input type="checkbox" name="consent"> I agree that HoverIQ may store my profile for recruitment, as described in the <a href="{{ url_for('public.page', slug='privacy') }}" target="_blank">privacy notice</a>.</label>{% if errors.consent %}<div class="err">{{ errors.consent }}</div>{% endif %}</div>
+  <button class="btn btn-primary btn-lg btn-block" type="submit">Create profile</button>
+</form>
+{% endblock %}

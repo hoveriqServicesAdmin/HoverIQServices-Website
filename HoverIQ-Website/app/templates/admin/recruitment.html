@@ -1,0 +1,18 @@
+{% extends "admin/base.html" %}
+{% from "components/macros.html" import icon, status_badge %}
+{% from "admin/_rec.html" import ring %}
+{% block title %}Recruitment{% endblock %}
+{% block content %}
+<div class="portal-head"><div><span class="overline">Recruitment</span><h1>Jobs and recommendations</h1><p class="muted" style="margin:4px 0 0">{{ pool }} candidates in the talent pool. Scores update when jobs or profiles change, and nightly.</p></div>
+  <div class="row">{% if current_user.has_role('hr') %}<a class="btn btn-primary btn-sm" href="{{ url_for('admin.crud_edit', name='jobs') }}">{{ icon('plus', 'icon-sm') }} New job</a>
+    <form method="post" action="{{ url_for('admin.rescore') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost btn-sm">Recalculate all scores</button></form>{% endif %}</div></div>
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Job</th><th>Status</th><th>Budget (LPA)</th><th class="num">Applicants</th><th class="num">Recommended (60+)</th><th>Top match</th><th></th></tr></thead>
+  <tbody>{% for j in jobs %}{% set s = stats[j.id] %}
+  <tr><td><a href="{{ url_for('admin.job_matches', job_id=j.id) }}"><strong>{{ j.title }}</strong></a><div class="muted small">{{ j.department }} · {{ j.location }} · {{ j.experience_min }}–{{ j.experience_max }} yrs</div></td>
+    <td>{{ status_badge(j.status|capitalize) }}</td><td>{{ j.budget_ctc_min|round(1) }}–{{ j.budget_ctc_max|round(1) }} <span class="muted small">+{{ j.stretch_pct|int }}%</span></td>
+    <td class="num">{{ s.apps }}</td><td class="num">{{ s.recs }}</td>
+    <td>{% if s.top %}<div class="row" style="gap:8px">{{ ring(s.top.total) }}<span class="small">{{ s.top.candidate.full_name }}</span></div>{% else %}<span class="muted small">—</span>{% endif %}</td>
+    <td><a class="btn btn-ghost btn-sm" href="{{ url_for('admin.job_matches', job_id=j.id) }}">Recommendations {{ icon('arrow-right', 'icon-sm') }}</a></td></tr>
+  {% else %}<tr><td colspan="7" class="center muted" style="padding:40px">No jobs yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

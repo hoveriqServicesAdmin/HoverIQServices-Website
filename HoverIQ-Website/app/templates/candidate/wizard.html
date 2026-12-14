@@ -1,0 +1,95 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, field, select %}
+{% block title %}My profile: {{ steps[idx][1] }} | HoverIQ careers{% endblock %}
+{% block header_class %}is-static{% endblock %}
+{% block body_class %}no-hero{% endblock %}
+{% block content %}
+<div class="portal"><div class="container" style="max-width:980px">
+  <div class="portal-head">
+    <div><span class="overline">Step {{ idx + 1 }} of {{ steps|length }}</span><h1 style="font-size:32px;margin:0">{{ steps[idx][1] }}</h1></div>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('candidate.dashboard') }}">Save and finish later</a>
+  </div>
+  <nav class="stepper" aria-label="Profile steps">
+    {% for key, label in steps %}<a href="{{ url_for('candidate.wizard', step=key) }}" class="{{ 'current' if key == step else ('done' if loop.index0 < idx else '') }}" {% if key == step %}aria-current="step"{% endif %}><span class="n">{% if loop.index0 < idx %}✓{% else %}{{ loop.index }}{% endif %}</span>{{ label }}</a>{% endfor %}
+  </nav>
+  <div class="progress" style="margin:-12px 0 24px"><span style="width:{{ ((idx + 1) / steps|length * 100)|int }}%"></span></div>
+
+  <form class="panel form" method="post" enctype="multipart/form-data" id="wizardForm" novalidate style="padding:32px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if errors.form %}<div class="alert alert-error">{{ errors.form }}</div>{% endif %}
+
+    {% if step == 'resume' %}
+      <p class="lead" style="margin-top:0">Upload your resume. We'll read it and pre-fill your skills and work history. You can review everything in the next steps.</p>
+      {% set r = c.primary_resume %}
+      {% if r %}<div class="alert alert-{{ 'success' if r.parse_status == 'done' else 'info' }}">{{ icon('file-check') }} <div><strong>{{ r.original_name }}</strong> uploaded {{ r.created_at|dt }}.
+        {% if r.parse_status == 'done' %}We found {{ (r.parsed_json.skills or [])|length }} skills and {{ (r.parsed_json.roles or [])|length }} roles.{% elif r.parse_status == 'pending' %}Reading your resume… refresh in a few seconds.{% else %}We couldn't read this file automatically; please fill your profile manually.{% endif %}</div></div>{% endif %}
+      <div class="field {{ 'is-invalid' if errors.cv }}">
+        <div class="file-drop" style="padding:44px">{{ icon('upload', 'icon-lg') }}<div style="margin-top:8px"><strong>{{ 'Replace your resume' if r else 'Upload your resume' }}</strong> or drag it here</div><div class="small">PDF, DOC or DOCX, up to {{ config.MAX_UPLOAD_MB }} MB</div><div class="file-name"></div>
+          <input type="file" name="cv" accept=".pdf,.doc,.docx" aria-label="Resume file"></div>
+        {% if errors.cv %}<div class="err">{{ errors.cv }}</div>{% endif %}
+      </div>
+      <div class="row-between"><button class="btn btn-ghost" name="_skip" value="1" type="submit">Skip for now</button><button class="btn btn-primary btn-lg" type="submit">Upload and continue {{ icon('arrow-right', 'icon-sm') }}</button></div>
+
+    {% elif step == 'basics' %}
+      <div class="form-row">{{ field('full_name', 'Full name', errors, form, required=True, value=form.get('full_name') or c.full_name) }}{{ field('headline', 'Headline', errors, form, placeholder='e.g. Senior Data Engineer', value=form.get('headline') or c.headline) }}</div>
+      <div class="form-row">{{ field('phone', 'Phone', errors, form, type='tel', required=True, value=form.get('phone') or c.phone) }}{{ field('location', 'Current location', errors, form, required=True, value=form.get('location') or c.location) }}</div>
+      <div class="form-row">{{ field('linkedin_url', 'LinkedIn', errors, form, type='url', value=form.get('linkedin_url') or c.linkedin_url) }}{{ field('github_url', 'GitHub', errors, form, type='url', value=form.get('github_url') or c.github_url) }}</div>
+      {{ field('portfolio_url', 'Portfolio / website', errors, form, type='url', value=form.get('portfolio_url') or c.portfolio_url) }}
+      {{ field('summary', 'Professional summary', errors, form, type='textarea', value=form.get('summary') or c.summary, hint='3 to 5 lines about your experience and what you are looking for') }}
+      <div class="row-between"><a class="btn btn-ghost" href="{{ url_for('candidate.wizard', step='resume') }}">Back</a><button class="btn btn-primary btn-lg" type="submit">Save and continue {{ icon('arrow-right', 'icon-sm') }}</button></div>
+
+    {% elif step == 'skills' %}
+      <p class="lead" style="margin-top:0">Add your skills with proficiency and years of use. Start typing to pick from our list so matching works well.</p>
+      <input type="hidden" name="skills_json" id="skillsJson">
+      <div class="typeahead"><label class="label" for="skillInput">Add a skill</label>
+        <div class="row"><input class="input" id="skillInput" placeholder="e.g. PySpark, Neo4j, React" style="flex:1" autocomplete="off"><button class="btn btn-ghost" type="button" id="skillAdd">{{ icon('plus', 'icon-sm') }} Add</button></div>
+        <div class="typeahead-list" id="skillList" role="listbox"></div></div>
+      <div id="skillRows" style="margin-top:16px"></div>
+      <p class="muted small" id="skillEmpty">No skills added yet.</p>
+      <div class="row-between"><a class="btn btn-ghost" href="{{ url_for('candidate.wizard', step='basics') }}">Back</a><button class="btn btn-primary btn-lg" type="submit">Save and continue {{ icon('arrow-right', 'icon-sm') }}</button></div>
+      <script>
+        window.SKILLS_ALL = {{ skills|map(attribute='name')|list|tojson }};
+        window.SKILLS_MINE = {{ c.skills|map(attribute='skill')|map(attribute='name')|list|tojson }}.map((n, i) => ({name: n, proficiency: {{ c.skills|map(attribute='proficiency')|list|tojson }}[i], years: {{ c.skills|map(attribute='years')|list|tojson }}[i]}));
+      </script>
+
+    {% elif step == 'experience' %}
+      <input type="hidden" name="work_json" id="workJson"><input type="hidden" name="edu_json" id="eduJson"><input type="hidden" name="cert_json" id="certJson">
+      <div class="row-between"><h3 style="margin:0">Work history</h3><button class="btn btn-ghost btn-sm" type="button" data-add="work">{{ icon('plus', 'icon-sm') }} Add role</button></div>
+      <p class="muted small" style="margin:0">Total experience is calculated from these dates.</p>
+      <div id="workRows"></div>
+      <div class="row-between" style="margin-top:12px"><h3 style="margin:0">Education</h3><button class="btn btn-ghost btn-sm" type="button" data-add="edu">{{ icon('plus', 'icon-sm') }} Add education</button></div>
+      <div id="eduRows"></div>
+      <div class="row-between" style="margin-top:12px"><h3 style="margin:0">Certifications</h3><button class="btn btn-ghost btn-sm" type="button" data-add="cert">{{ icon('plus', 'icon-sm') }} Add certification</button></div>
+      <div id="certRows"></div>
+      <div class="row-between"><a class="btn btn-ghost" href="{{ url_for('candidate.wizard', step='skills') }}">Back</a><button class="btn btn-primary btn-lg" type="submit">Save and continue {{ icon('arrow-right', 'icon-sm') }}</button></div>
+      <script>
+        window.WORK = [{% for w in c.work_history %}{company: {{ w.company|tojson }}, title: {{ w.title|tojson }}, start: "{{ w.start_date.strftime('%Y-%m') if w.start_date else '' }}", end: "{{ w.end_date.strftime('%Y-%m') if w.end_date else '' }}", location: {{ w.location|tojson }}, description: {{ w.description|tojson }}, skills_used: {{ w.skills_used|tojson }}}{{ ',' if not loop.last }}{% endfor %}];
+        window.EDU = [{% for e in c.education %}{institution: {{ e.institution|tojson }}, qualification: {{ e.qualification|tojson }}, year: {{ e.year|tojson }}}{{ ',' if not loop.last }}{% endfor %}];
+        window.CERT = [{% for e in c.certifications %}{name: {{ e.name|tojson }}, issuer: {{ e.issuer|tojson }}, year: {{ e.year|tojson }}}{{ ',' if not loop.last }}{% endfor %}];
+      </script>
+
+    {% elif step == 'preferences' %}
+      <div class="alert alert-info">{{ icon('shield') }} <div>Salary details are visible only to HoverIQ admins and hiring managers. They help us match you to roles within the right budget.</div></div>
+      <div class="form-row">
+        {{ field('current_ctc', 'Current CTC (lakh per annum)', errors, form, type='number', value=form.get('current_ctc') or (c.current_ctc or ''), attrs='min="0" step="0.1"') }}
+        {{ select('ctc_currency', 'Currency', ['INR', 'USD', 'AED', 'EUR'], errors, form, value=c.ctc_currency) }}
+      </div>
+      <div class="form-row">
+        {{ field('expected_ctc_min', 'Minimum acceptable CTC (LPA)', errors, form, type='number', value=form.get('expected_ctc_min') or (c.expected_ctc_min or ''), attrs='min="0" step="0.1"') }}
+        {{ field('expected_ctc_target', 'Target CTC (LPA)', errors, form, type='number', value=form.get('expected_ctc_target') or (c.expected_ctc_target or ''), attrs='min="0" step="0.1"') }}
+      </div>
+      <label class="check"><input type="checkbox" name="salary_negotiable" value="1" {% if c.salary_negotiable %}checked{% endif %}> My expectation is negotiable</label>
+      <div class="form-row">
+        {{ select('notice_days', 'Notice period', [('0','Immediate'),('15','15 days'),('30','30 days'),('60','60 days'),('90','90 days')], errors, form, value=c.notice_days) }}
+        {{ select('work_mode_pref', 'Preferred work mode', [('any','Any'),('onsite','On-site'),('hybrid','Hybrid'),('remote','Remote')], errors, form, value=c.work_mode_pref) }}
+      </div>
+      {{ field('preferred_locations', 'Preferred locations', errors, form, value=form.get('preferred_locations') or c.preferred_locations, placeholder='Pune, Mumbai, Bengaluru') }}
+      {% if not c.work_history %}{{ field('total_years', 'Total experience (years)', errors, form, type='number', attrs='min="0" step="0.5"', value=c.experience_years or '', hint='Only needed if you did not add work history') }}{% endif %}
+      <label class="check"><input type="checkbox" name="open_to_relocate" value="1" {% if c.open_to_relocate %}checked{% endif %}> I am open to relocation</label>
+      <label class="check"><input type="checkbox" name="in_talent_pool" value="1" {% if c.in_talent_pool %}checked{% endif %}> Keep me in HoverIQ's talent pool for future roles</label>
+      <div class="row-between"><a class="btn btn-ghost" href="{{ url_for('candidate.wizard', step='experience') }}">Back</a><button class="btn btn-primary btn-lg" type="submit">Finish profile {{ icon('check', 'icon-sm') }}</button></div>
+    {% endif %}
+  </form>
+</div></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/wizard.js') }}?v={{ app_version }}" defer></script>{% endblock %}

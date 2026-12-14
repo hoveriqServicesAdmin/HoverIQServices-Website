@@ -1,0 +1,4 @@
+<h2 style="margin:0 0 10px">Your demo request is in</h2>
+<p>Hi {{ u.name.split()[0] }}, thanks for your interest in <strong>{{ d.products }}</strong>.</p>
+<p>We noted your preferred time: <strong>{{ d.preferred_date.strftime('%A %d %B %Y') if d.preferred_date else '' }}, {{ d.preferred_slot }}</strong>. A product specialist will confirm the slot and send a meeting link shortly. Reference: {{ d.ref_no }}.</p>
+<p>Regards,<br>The HoverIQ team</p>

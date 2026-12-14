@@ -1,0 +1,72 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-maintenance
+  labels: {{- include "hoveriq.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.maintenance.schedule | quote }}
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true }
+          containers:
+            - name: maintenance
+              image: {{ include "hoveriq.image" . }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              args: ["sh", "-c", "flask close-expired-jobs && flask rescore && flask retention"]
+              env:
+                {{- include "hoveriq.env" . | nindent 16 }}
+                - { name: FLASK_APP, value: wsgi }
+              envFrom: {{- include "hoveriq.envFrom" . | nindent 16 }}
+              volumeMounts: [{ name: files, mountPath: /data }]
+          volumes: {{- include "hoveriq.filesVolume" . | nindent 12 }}
+{{- if and .Values.backup.enabled .Values.postgres.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-backups
+  annotations: { helm.sh/resource-policy: keep }
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- if .Values.backup.storageClass }}
+  storageClassName: {{ .Values.backup.storageClass }}
+  {{- end }}
+  resources: { requests: { storage: {{ .Values.backup.size }} } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-db-backup
+  labels: {{- include "hoveriq.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: pg-dump
+              image: {{ .Values.postgres.image }}
+              env:
+                - { name: PGHOST, value: {{ .Release.Name }}-postgres }
+                - { name: PGUSER, value: {{ .Values.postgres.user | quote }} }
+                - { name: PGDATABASE, value: {{ .Values.postgres.database | quote }} }
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: {{ include "hoveriq.secretName" . }}, key: POSTGRES_PASSWORD } }
+              command: ["sh", "-c"]
+              args:
+                - >-
+                  pg_dump -Fc -f /backups/hoveriq-$(date +%Y%m%d-%H%M).dump &&
+                  find /backups -name 'hoveriq-*.dump' -mtime +{{ .Values.backup.retentionDays }} -delete &&
+                  ls -lh /backups | tail -5
+              volumeMounts: [{ name: backups, mountPath: /backups }]
+          volumes:
+            - name: backups
+              persistentVolumeClaim: { claimName: {{ .Release.Name }}-backups }
+{{- end }}

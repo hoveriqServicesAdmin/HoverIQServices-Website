@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+{% from "components/macros.html" import icon, status_badge %}
+{% block title %}Business desk{% endblock %}
+{% block content %}
+<div class="portal-head"><div><span class="overline">Business desk</span><h1>All leads</h1><p class="muted" style="margin:4px 0 0">Enquiries, chat hand-offs, demo requests, estimates and applications in one place.</p></div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.desk', export='csv', **f) }}">{{ icon('download', 'icon-sm') }} Export CSV</a></div>
+
+<div class="chips" style="margin-bottom:14px">
+  <a class="chip chip-sm {{ 'active' if not f.view }}" href="{{ url_for('admin.desk') }}">All</a>
+  <a class="chip chip-sm {{ 'active' if f.view == 'mine' }}" href="?view=mine">My open leads</a>
+  <a class="chip chip-sm {{ 'active' if f.view == 'overdue' }}" href="?view=overdue">Past SLA</a>
+  <a class="chip chip-sm {{ 'active' if f.view == 'big' }}" href="?view=big">Estimates above ₹25 lakh</a>
+</div>
+<form class="filters" method="get" style="grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;margin-bottom:18px">
+  <div class="field wide"><label>Search</label><input class="input" name="q" value="{{ f.q }}" placeholder="Reference, company, contact, email"></div>
+  <div class="field"><label>Type</label><select class="select" name="type"><option value="">All</option>{% for t in types %}<option {% if f.type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Status</label><select class="select" name="status"><option value="">All</option>{% for s in statuses %}<option {% if f.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Owner</label><select class="select" name="owner"><option value="">Anyone</option>{% for o in owners %}<option value="{{ o.id }}" {% if f.owner == o.id|string %}selected{% endif %}>{{ o.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Min value (lakh)</label><input class="input" type="number" name="min_value" value="{{ f.min_value }}" min="0"></div>
+  <button class="btn btn-primary" type="submit">{{ icon('filter', 'icon-sm') }} Filter</button>
+</form>
+
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Reference</th><th>Type</th><th>Title</th><th>Company / contact</th><th class="num">Value</th><th>Owner</th><th>Status</th><th>Age</th></tr></thead>
+  <tbody>
+  {% for l in leads %}
+    {% set late = l.status == 'New' and l.sla_due_at and l.sla_due_at < now %}
+    <tr onclick="location='{{ url_for('admin.lead', lead_id=l.id) }}'" style="cursor:pointer">
+      <td><a href="{{ url_for('admin.lead', lead_id=l.id) }}"><strong>{{ l.ref_no }}</strong></a></td>
+      <td><span class="badge">{{ l.type }}</span></td>
+      <td>{{ l.title|truncate(60) }}</td>
+      <td>{{ l.company_name or '—' }}<div class="muted small">{{ l.contact_name }}</div></td>
+      <td class="num">{{ ('₹' ~ (l.value_inr|lakh)) if l.value_inr else '—' }}</td>
+      <td>{{ l.owner.name if l.owner else '—' }}</td>
+      <td>{{ status_badge(l.status) }}</td>
+      <td><span class="{{ 'badge badge-bad' if late else 'muted small' }}">{{ l.created_at|ago }}</span></td>
+    </tr>
+  {% else %}<tr><td colspan="8" class="center muted" style="padding:40px">No leads match these filters.</td></tr>{% endfor %}
+  </tbody></table></div>
+{% endblock %}

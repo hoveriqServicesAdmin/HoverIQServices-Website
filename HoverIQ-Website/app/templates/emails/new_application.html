@@ -1,0 +1,8 @@
+{% from "emails/_kv.html" import kv, button %}
+<h2 style="margin:0 0 6px">New application: {{ job_title }}</h2>
+<p style="color:#5A6474;margin:0">{{ a.full_name }} · reference {{ a.reference_no }}</p>
+{{ kv([('Email', a.email), ('Phone', a.phone), ('Location', a.location), ('Experience', a.experience_years ~ ' years'), ('Notice period', a.notice_days ~ ' days'), ('Current CTC', (a.current_ctc ~ ' LPA') if a.current_ctc else ''), ('Expected CTC', (a.expected_ctc ~ ' LPA') if a.expected_ctc else ''), ('LinkedIn', a.linkedin_url), ('Profile', 'Registered candidate' if a.candidate_id else 'Guest')]) }}
+{% if a.answers %}<h3 style="font-size:15px">Screening answers</h3>{% for q, v in a.answers.items() %}<p><strong>{{ q }}</strong><br>{{ v or '—' }}</p>{% endfor %}{% endif %}
+{% if a.cover_note %}<h3 style="font-size:15px">Cover note</h3><p style="white-space:pre-wrap">{{ a.cover_note }}</p>{% endif %}
+<p>The CV is attached{% if a.cv_name %} ({{ a.cv_name }}){% endif %}.</p>
+{{ button(site_url ~ '/admin/applications', 'Review in admin') }}

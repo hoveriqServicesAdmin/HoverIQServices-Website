@@ -1,0 +1,7 @@
+{% from "emails/_kv.html" import kv, button %}
+<h2 style="margin:0 0 6px">New {{ tag|lower }}: {{ e.interest or 'General enquiry' }}</h2>
+<p style="color:#5A6474;margin:0">Reference {{ e.ref_no }} · source: {{ e.source }}</p>
+{{ kv([('Name', e.name), ('Email', e.email), ('Phone', e.phone), ('Company', e.company), ('Interest', e.interest), ('Page', e.page_url)]) }}
+<div style="background:#F3F5F8;border-radius:10px;padding:14px;white-space:pre-wrap">{{ e.message }}</div>
+{{ button(site_url ~ '/admin/desk?q=' ~ e.ref_no, 'Open in business desk') }}
+<p style="color:#5A6474;font-size:13px">Reply to this email to answer the visitor directly.</p>

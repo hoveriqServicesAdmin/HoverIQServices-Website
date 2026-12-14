@@ -1,0 +1,72 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, breadcrumb %}
+{% block title %}{{ j.title }} | Careers at HoverIQ{% endblock %}
+{% block description %}{{ j.summary }}{% endblock %}
+{% block header_class %}is-static{% endblock %}
+{% block body_class %}no-hero{% endblock %}
+{% block head %}
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"JobPosting","title":{{ j.title|tojson }},"description":{{ (j.summary ~ ' ' ~ j.responsibilities_html ~ j.requirements_html)|tojson }},"datePosted":"{{ (j.opens_on or j.created_at)|string }}"{% if j.closes_on %},"validThrough":"{{ j.closes_on }}"{% endif %},"employmentType":"FULL_TIME","hiringOrganization":{"@type":"Organization","name":"HoverIQ","sameAs":"{{ config.SITE_URL }}"},"jobLocation":{"@type":"Place","address":{"@type":"PostalAddress","addressLocality":{{ j.location|tojson }},"addressCountry":"IN"}}{% if j.work_mode == 'remote' %},"jobLocationType":"TELECOMMUTE"{% endif %}}</script>
+{% endblock %}
+{% block content %}
+<section class="plain-hero">
+  <div class="container">
+    {{ breadcrumb([('Careers', url_for('careers.index')), (j.title, None)]) }}
+    <span class="overline">{{ j.department }}</span>
+    <h1 style="max-width:860px">{{ j.title }}</h1>
+    <div class="tagline" style="margin-top:12px">
+      <span class="badge">{{ icon('map-pin', 'icon-sm') }} {{ j.location }}</span><span class="badge">{{ j.work_mode|capitalize }}</span>
+      <span class="badge">{{ j.experience_min }}–{{ j.experience_max }} years</span><span class="badge">{{ j.employment_type }}</span>
+      {% if j.closes_on %}<span class="badge badge-warn">Apply by {{ j.closes_on|dt }}</span>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section-sm">
+  <div class="container job-layout">
+    <article class="prose">
+      <p class="lead">{{ j.summary }}</p>
+      {% if j.responsibilities_html %}<h3>What you'll do</h3>{{ j.responsibilities_html|safe_html }}{% endif %}
+      {% if j.requirements_html %}<h3>What you'll bring</h3>{{ j.requirements_html|safe_html }}{% endif %}
+      {% set must = j.skills|selectattr('importance', 'equalto', 'must')|list %}
+      {% if must %}<h3>Key skills</h3><div class="tagline">{% for s in must %}<span class="badge badge-accent">{{ s.skill.name }}{% if s.min_years %} · {{ s.min_years|int }}+ yrs{% endif %}</span>{% endfor %}{% for s in j.skills if s.importance != 'must' %}<span class="badge">{{ s.skill.name }}</span>{% endfor %}</div>{% endif %}
+      {% if j.nice_to_have_html %}<h3>Nice to have</h3>{{ j.nice_to_have_html|safe_html }}{% endif %}
+      {% if j.benefits_html %}<h3>Benefits</h3>{{ j.benefits_html|safe_html }}{% endif %}
+      <h3>Our hiring process</h3>
+      <ol><li>Application review (within 5 working days)</li><li>Introductory call with the hiring manager</li><li>Technical conversation or exercise</li><li>Final discussion and offer</li></ol>
+    </article>
+    <aside class="sticky-card">
+      <div class="card card-pad" style="padding:28px">
+        {% if already %}
+          <div class="alert alert-success" style="margin:0 0 16px">You applied on {{ already.created_at|dt }} · status <strong>{{ already.status }}</strong></div>
+          <a class="btn btn-ghost btn-block" href="{{ url_for('candidate.dashboard') }}">Track my application</a>
+        {% elif j.is_open %}
+          <h3 style="font-size:20px">Interested?</h3>
+          <p class="muted small">Applying takes about 3 minutes. Have your CV ready.</p>
+          <button class="btn btn-primary btn-lg btn-block" data-drawer="applyDrawer">Apply now {{ icon('arrow-right', 'icon-sm') }}</button>
+          {% if not cand %}<p class="small center" style="margin:14px 0 0"><a href="{{ url_for('candidate.login', next=request.path) }}">Sign in</a> or <a href="{{ url_for('candidate.join') }}">create a profile</a> to apply with one click.</p>{% endif %}
+        {% else %}
+          <div class="alert alert-warn">This position is closed.</div><a class="btn btn-ghost btn-block" href="{{ url_for('careers.index') }}">See open roles</a>
+        {% endif %}
+        <hr style="margin:20px 0">
+        <div class="stack small">
+          <div class="row">{{ icon('briefcase', 'icon-sm') }} {{ j.department }}</div>
+          <div class="row">{{ icon('map-pin', 'icon-sm') }} {{ j.location }} · {{ j.work_mode|capitalize }}</div>
+          <div class="row">{{ icon('clock', 'icon-sm') }} {{ j.experience_min }}–{{ j.experience_max }} years experience</div>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-block" style="margin-top:16px" onclick="navigator.share ? navigator.share({title: document.title, url: location.href}) : (navigator.clipboard.writeText(location.href), HQ.toast('Link copied'))">Share this job</button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+{% if j.is_open and not already %}
+<div class="side-drawer" id="applyDrawer" role="dialog" aria-modal="true" aria-label="Apply for {{ j.title }}" {% if open_drawer %}data-autoopen{% endif %}>
+  <div class="scrim" data-close></div>
+  <div class="panel">
+    <button class="close" data-close aria-label="Close">{{ icon('x') }}</button>
+    <span class="overline">Apply</span><h2 style="font-size:26px;padding-right:40px">{{ j.title }}</h2>
+    {% include "careers/_apply_form.html" with context %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

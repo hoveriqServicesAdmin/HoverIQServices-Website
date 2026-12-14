@@ -1,0 +1,49 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, img, page_hero, section_head, job_row %}
+{% block title %}Careers at HoverIQ | Open positions in Pune and remote{% endblock %}
+{% block description %}Join HoverIQ: open roles in data engineering, graph databases, full stack development and DevOps. Apply online or create a candidate profile.{% endblock %}
+{% block content %}
+{% set hero = (culture|selectattr('key', 'equalto', 'hero')|list or [None])[0] %}
+{% call page_hero(hero.heading if hero else "Build what's next with us", (hero.body_html|strip_tags) if hero else '', hero.image_url if hero else '', [('Careers', None)], total_open ~ ' open positions') %}
+  <div class="row" style="margin-top:28px"><a class="btn btn-light btn-lg" href="#openings">View open roles</a>
+    {% if user_kind == 'candidate' %}<a class="btn btn-outline-light btn-lg" href="{{ url_for('candidate.dashboard') }}">My profile</a>
+    {% else %}<a class="btn btn-outline-light btn-lg" href="{{ url_for('candidate.join') }}">Create your profile</a>{% endif %}</div>
+{% endcall %}
+
+{% set ci = (culture|selectattr('key', 'equalto', 'culture_image')|list or [None])[0] %}
+<section class="section">
+  <div class="container split">
+    <div class="reveal">
+      <span class="overline">Life at HoverIQ</span><h2>{{ ci.heading if ci else 'Life at HoverIQ' }}</h2><div class="lead">{{ (ci.body_html if ci else '')|safe_html }}</div>
+      <div class="grid grid-2" style="margin-top:28px">
+        {% for bnf in culture if bnf.key == 'benefit' %}<div class="feature"><div class="tile-icon">{{ icon(bnf.icon) }}</div><div><h4>{{ bnf.heading }}</h4>{{ bnf.body_html|safe_html }}</div></div>{% endfor %}
+      </div>
+    </div>
+    <div class="media rounded ratio-4x3 reveal reveal-delay-1">{{ img(ci.image_url if ci else '', 'HoverIQ culture') }}</div>
+  </div>
+</section>
+
+<section class="section section-muted" id="openings">
+  <div class="container">
+    {{ section_head('Open positions', 'Find your next role', 'Filter by team, location, work mode and experience.') }}
+    <form class="filters" method="get" action="#openings" role="search">
+      <div class="field wide"><label for="q">Search</label><input class="input" id="q" name="q" value="{{ f.q }}" placeholder="Role, skill or team"></div>
+      <div class="field"><label for="dep">Department</label><select class="select" id="dep" name="department"><option value="">All</option>{% for d in departments %}<option {% if f.department == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="loc">Location</label><select class="select" id="loc" name="location"><option value="">All</option>{% for l in locations %}<option {% if f.location == l %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="wm">Work mode</label><select class="select" id="wm" name="work_mode"><option value="">Any</option>{% for w in ['onsite','hybrid','remote'] %}<option value="{{ w }}" {% if f.work_mode == w %}selected{% endif %}>{{ w|capitalize }}</option>{% endfor %}</select></div>
+      <button class="btn btn-primary" type="submit">{{ icon('search', 'icon-sm') }} Search</button>
+    </form>
+    <div style="margin-top:28px">
+      {% for j in jobs %}{{ job_row(j) }}{% else %}
+      <div class="card card-pad center" style="padding:48px">
+        <div class="tile-icon" style="margin:0 auto 16px">{{ icon('briefcase') }}</div>
+        <h3>No openings match right now</h3>
+        <p class="muted">Send us your CV and we'll reach out when a suitable role opens.</p>
+        <div class="row" style="justify-content:center"><a class="btn btn-primary" href="{{ url_for('careers.general_apply') }}">Send us your CV</a><a class="btn btn-ghost" href="{{ url_for('careers.index') }}">Clear filters</a></div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="muted center" style="margin-top:28px">Don't see the right role? <a href="{{ url_for('careers.general_apply') }}">Send a general application</a> or <a href="{{ url_for('candidate.join') }}">join our talent pool</a>.</p>
+  </div>
+</section>
+{% endblock %}

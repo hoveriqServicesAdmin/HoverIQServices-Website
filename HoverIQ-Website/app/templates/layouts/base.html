@@ -1,0 +1,156 @@
+{% from "components/macros.html" import icon, logo, img %}
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  {% set site_name = setting('company.name', 'HoverIQ') %}
+  <title>{% block title %}{{ site_name }} | Software products and engineering services{% endblock %}</title>
+  <meta name="description" content="{% block description %}HoverIQ builds mature software products for commerce, healthcare and wellness, and delivers data engineering, graph database, DevOps, agentic AI, web and mobile development services.{% endblock %}">
+  <meta name="theme-color" content="#0B1F3A">
+  <link rel="canonical" href="{{ config.SITE_URL.rstrip('/') }}{{ request.path }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ site_name }}">
+  <meta property="og:title" content="{{ self.title() }}">
+  <meta property="og:description" content="{{ self.description() }}">
+  <meta property="og:image" content="{% block og_image %}https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80{% endblock %}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ app_version }}">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"{{ site_name }}","url":"{{ config.SITE_URL }}","email":"{{ setting('company.email') }}","logo":"{{ config.SITE_URL }}{{ url_for('static', filename='img/favicon.svg') }}"}</script>
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}" data-csrf="{{ csrf_token() }}">
+<a class="skip-link" href="#main">Skip to content</a>
+
+{% block header %}
+<header class="site-header {% block header_class %}{% endblock %}" id="siteHeader">
+  <div class="container">
+    <a class="brand" href="{{ url_for('public.home') }}" aria-label="{{ site_name }} home">{{ logo() }}<span class="brand-name">Hover<span>IQ</span></span></a>
+    <nav aria-label="Main" style="flex:1;display:flex">
+      <ul class="nav-list">
+        <li><a class="nav-link {{ 'active' if request.path.startswith('/about') }}" href="{{ url_for('public.about') }}">About</a></li>
+        <li>
+          <button class="nav-link {{ 'active' if request.path.startswith('/products') }}" aria-expanded="false" aria-controls="mega-products" data-mega="mega-products">Products {{ icon('chevron-down', 'icon-sm') }}</button>
+          <div class="mega" id="mega-products" role="region" aria-label="Products">
+            <div><h6>Commerce</h6>
+              {% for p in nav_products if p.industry and p.industry.slug == 'ecommerce' %}<a class="mega-item" href="{{ url_for('public.product_detail', slug=p.slug) }}"><span class="mega-icon">{{ icon('cart') }}</span><span><strong>{{ p.name }}</strong><span>{{ p.tagline }}</span></span></a>{% endfor %}
+            </div>
+            <div><h6>Healthcare and wellness</h6>
+              {% for p in nav_products if not p.industry or p.industry.slug != 'ecommerce' %}<a class="mega-item" href="{{ url_for('public.product_detail', slug=p.slug) }}"><span class="mega-icon">{{ icon('flask' if p.industry and p.industry.slug == 'pharmacy' else 'star') }}</span><span><strong>{{ p.name }}</strong><span>{{ p.tagline }}</span></span></a>{% endfor %}
+              <a class="mega-item" href="{{ url_for('public.products') }}"><span class="mega-icon">{{ icon('grid') }}</span><span><strong>All products</strong><span>Compare the full catalogue</span></span></a>
+            </div>
+            {% set fp = nav_products[0] if nav_products else None %}
+            {% if fp %}<a class="mega-feature" href="{{ url_for('public.product_detail', slug=fp.slug) }}">{{ img(fp.card_image or fp.hero_image, '') }}<div><span class="badge badge-accent" style="margin-bottom:8px">Featured</span><strong>{{ fp.name }}</strong><span>{{ fp.tagline }}</span></div></a>{% endif %}
+          </div>
+        </li>
+        <li>
+          <button class="nav-link {{ 'active' if request.path.startswith('/services') }}" aria-expanded="false" aria-controls="mega-services" data-mega="mega-services">Services {{ icon('chevron-down', 'icon-sm') }}</button>
+          <div class="mega" id="mega-services" role="region" aria-label="Services">
+            {% set half = (nav_services|length / 2)|round(0, 'ceil')|int %}
+            <div><h6>Data and AI</h6>{% for s in nav_services[:half] %}<a class="mega-item" href="{{ url_for('public.service_detail', slug=s.slug) }}"><span class="mega-icon">{{ icon(s.icon) }}</span><span><strong>{{ s.name }}</strong><span>{{ s.summary|truncate(64) }}</span></span></a>{% endfor %}</div>
+            <div><h6>Build and run</h6>{% for s in nav_services[half:] %}<a class="mega-item" href="{{ url_for('public.service_detail', slug=s.slug) }}"><span class="mega-icon">{{ icon(s.icon) }}</span><span><strong>{{ s.name }}</strong><span>{{ s.summary|truncate(64) }}</span></span></a>{% endfor %}</div>
+            <a class="mega-feature" href="{{ url_for('client.studio') }}">{{ img('https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80', '') }}<div><span class="badge badge-accent" style="margin-bottom:8px">New</span><strong>Estimate studio</strong><span>Turn your idea into a sprint plan and cost estimate, live.</span></div></a>
+          </div>
+        </li>
+        <li><a class="nav-link {{ 'active' if request.path.startswith('/careers') }}" href="{{ url_for('careers.index') }}">Careers</a></li>
+        <li><a class="nav-link {{ 'active' if request.path.startswith('/contact') }}" href="{{ url_for('public.contact') }}">Contact</a></li>
+      </ul>
+    </nav>
+    <div class="header-actions">
+      {% if user_kind == 'client' %}
+        <a class="btn btn-ghost btn-sm hide-md" href="{{ url_for('client.dashboard') }}">{{ icon('user', 'icon-sm') }} My portal</a>
+      {% elif user_kind == 'candidate' %}
+        <a class="btn btn-ghost btn-sm hide-md" href="{{ url_for('candidate.dashboard') }}">{{ icon('user', 'icon-sm') }} My profile</a>
+      {% elif user_kind == 'admin' %}
+        <a class="btn btn-ghost btn-sm hide-md" href="{{ url_for('admin.dashboard') }}">{{ icon('grid', 'icon-sm') }} Admin</a>
+      {% else %}
+        <a class="btn btn-ghost btn-sm hide-md" href="{{ url_for('client.login') }}">Client login</a>
+      {% endif %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('public.contact') }}">Talk to us</a>
+      <button class="menu-toggle" aria-label="Open menu" aria-controls="drawerNav" aria-expanded="false" id="menuToggle">{{ icon('menu', 'icon-lg') }}</button>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-nav" id="drawerNav" aria-hidden="true">
+  <header><a class="brand" href="{{ url_for('public.home') }}" style="color:#fff">{{ logo() }}<span class="brand-name">Hover<span style="color:#9DB8FF">IQ</span></span></a>
+    <button class="menu-toggle" style="display:inline-flex;color:#fff" aria-label="Close menu" id="menuClose">{{ icon('x', 'icon-lg') }}</button></header>
+  <nav aria-label="Mobile">
+    <a href="{{ url_for('public.home') }}">Home</a>
+    <details><summary>About {{ icon('chevron-down') }}</summary>
+      <a href="{{ url_for('public.about') }}">Vision and story</a><a href="{{ url_for('public.leadership') }}">Leadership</a><a href="{{ url_for('public.presence') }}">Our presence</a></details>
+    <details><summary>Products {{ icon('chevron-down') }}</summary>
+      {% for p in nav_products %}<a href="{{ url_for('public.product_detail', slug=p.slug) }}">{{ p.name }}</a>{% endfor %}<a href="{{ url_for('public.products') }}">All products</a></details>
+    <details><summary>Services {{ icon('chevron-down') }}</summary>
+      {% for s in nav_services %}<a href="{{ url_for('public.service_detail', slug=s.slug) }}">{{ s.name }}</a>{% endfor %}<a href="{{ url_for('client.studio') }}">Estimate studio</a></details>
+    <details><summary>Careers {{ icon('chevron-down') }}</summary>
+      <a href="{{ url_for('careers.index') }}">Open positions</a><a href="{{ url_for('candidate.join') }}">Create candidate profile</a><a href="{{ url_for('candidate.login') }}">Candidate login</a></details>
+    <a href="{{ url_for('public.contact') }}">Contact</a>
+  </nav>
+  <div class="drawer-cta">
+    <a class="btn btn-light btn-block" href="{{ url_for('public.contact') }}">Talk to us</a>
+    {% if user_kind == 'client' %}<a class="btn btn-outline-light btn-block" href="{{ url_for('client.dashboard') }}">My client portal</a>
+    {% else %}<a class="btn btn-outline-light btn-block" href="{{ url_for('client.login') }}">Client login</a>{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+<div class="toasts" aria-live="polite" id="toasts">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="toast {{ cat }}" role="status">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+</div>
+
+<main id="main">{% block content %}{% endblock %}</main>
+
+{% block footer %}
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="{{ url_for('public.home') }}" style="color:#fff">{{ logo() }}<span class="brand-name">Hover<span style="color:#9DB8FF">IQ</span></span></a>
+        <p>{{ setting('company.tagline') }}. Software products and engineering services from Pune, India.</p>
+        <div class="socials">
+          {% for key, ic in [('company.linkedin','linkedin'),('company.x','x-social'),('company.youtube','youtube'),('company.instagram','instagram')] %}
+            {% set link = setting(key) %}<a href="{{ link or '#' }}" aria-label="{{ ic }}" {% if link %}target="_blank" rel="noopener"{% endif %}>{{ icon(ic, 'icon-sm') }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      <div><h6>Company</h6><ul><li><a href="{{ url_for('public.about') }}">About us</a></li><li><a href="{{ url_for('public.leadership') }}">Leadership</a></li><li><a href="{{ url_for('public.presence') }}">Our presence</a></li><li><a href="{{ url_for('careers.index') }}">Careers</a></li></ul></div>
+      <div><h6>Products</h6><ul>{% for p in nav_products %}<li><a href="{{ url_for('public.product_detail', slug=p.slug) }}">{{ p.name }}</a></li>{% endfor %}</ul></div>
+      <div><h6>Services</h6><ul>{% for s in nav_services %}<li><a href="{{ url_for('public.service_detail', slug=s.slug) }}">{{ s.name }}</a></li>{% endfor %}</ul></div>
+      <div><h6>Contact</h6><ul>
+        {% for o in footer_offices %}<li>{{ o.address }}</li>{% endfor %}
+        <li><a href="mailto:{{ setting('company.email') }}">{{ setting('company.email') }}</a></li>
+        {% if setting('company.phone') %}<li><a href="tel:{{ setting('company.phone') }}">{{ setting('company.phone') }}</a></li>{% endif %}
+        <li><a href="{{ url_for('client.login') }}">Client portal</a></li>
+        <li><a href="{{ url_for('candidate.login') }}">Candidate login</a></li>
+      </ul></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© {{ now_year }} {{ setting('company.legal_name', 'HoverIQ') }}. All rights reserved.</span>
+      <nav><a href="{{ url_for('public.page', slug='privacy') }}">Privacy</a><a href="{{ url_for('public.page', slug='terms') }}">Terms</a><a href="{{ url_for('public.page', slug='cookies') }}">Cookies</a><a href="{{ url_for('public.sitemap') }}">Sitemap</a></nav>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+{% block chat %}{% include "components/chat.html" %}{% endblock %}
+
+<div class="cookie-bar" id="cookieBar" role="dialog" aria-label="Cookie consent">
+  <p style="margin:0 0 12px"><strong>We value your privacy.</strong> We use essential cookies to run this site and, with your consent, analytics cookies to improve it. <a href="{{ url_for('public.page', slug='cookies') }}">Cookie policy</a></p>
+  <div class="row"><button class="btn btn-primary btn-sm" data-consent="all">Accept all</button><button class="btn btn-ghost btn-sm" data-consent="essential">Essential only</button></div>
+</div>
+<button class="to-top" id="toTop" aria-label="Back to top">{{ icon('arrow-up') }}</button>
+
+<script>window.HQ = { csrf: "{{ csrf_token() }}", ga: "{{ config.GA_MEASUREMENT_ID }}" };</script>
+<script src="{{ url_for('static', filename='js/main.js') }}?v={{ app_version }}" defer></script>
+<script src="{{ url_for('static', filename='js/chat.js') }}?v={{ app_version }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

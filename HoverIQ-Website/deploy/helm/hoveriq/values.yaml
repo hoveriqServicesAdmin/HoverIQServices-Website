@@ -1,0 +1,93 @@
+# Default values. Per-environment overrides live in values-<env>.yaml.
+image:
+  repository: hoveriq/web
+  tag: local
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Non-secret settings -> ConfigMap (environment variables in every app pod)
+config:
+  APP_ENV: local
+  SITE_URL: http://localhost:8080
+  MAIL_TO_BUSINESSOPS: businessops@hoveriq.co.in
+  MAIL_FROM: "HoverIQ <no-reply@hoveriq.co.in>"
+  SMTP_HOST: ""
+  SMTP_PORT: "587"
+  SMTP_USE_TLS: "true"
+  LLM_MODEL: claude-sonnet-5-5
+  LLM_TIMEOUT_S: "90"
+  FEATURE_CANDIDATE_PORTAL: "true"
+  FEATURE_CLIENT_PORTAL: "true"
+  FEATURE_AI_ESTIMATE: "true"
+  FEATURE_AI_CHAT: "false"
+  CLIENT_APPROVAL_REQUIRED: "false"
+  MAX_UPLOAD_MB: "5"
+  SESSION_COOKIE_SECURE: "false"
+  ESTIMATE_ANIMATION_DELAY_MS: "120"
+
+# Secrets: either reference an existing Secret (recommended: created by CI, External Secrets or `make k8s-secret`)
+# or let the chart create one from `secrets.values` (local use only).
+secrets:
+  existingSecret: ""          # default name: <release>-secrets
+  create: false
+  values: {}                  # SECRET_KEY, POSTGRES_PASSWORD, SMTP_USER, SMTP_PASSWORD, ANTHROPIC_API_KEY, ADMIN_PASSWORD, GOOGLE_MAPS_API_KEY
+
+web:
+  replicas: 2
+  port: 8000
+  concurrency: 3
+  threads: 8
+  resources:
+    requests: { cpu: 200m, memory: 384Mi }
+    limits: { cpu: "1", memory: 768Mi }
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+
+worker:
+  replicas: 1
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+
+# Shared files (uploaded images, CVs, requirement documents, estimate PDFs)
+files:
+  size: 10Gi
+  storageClass: ""            # "" = cluster default (hostpath on Docker Desktop)
+  accessMode: ReadWriteOnce   # use ReadWriteMany (Azure Files / EFS) when web runs on several nodes
+  keepOnUninstall: true
+
+postgres:
+  enabled: true               # false = use an external/managed database via DATABASE_URL in the secret
+  image: postgres:16-alpine
+  database: hoveriq
+  user: hoveriq
+  storage:
+    size: 20Gi
+    storageClass: ""          # e.g. managed-csi-premium (AKS), gp3 (EKS); "" = default
+  resources:
+    requests: { cpu: 200m, memory: 512Mi }
+    limits: { cpu: "1", memory: 1Gi }
+
+backup:
+  enabled: true
+  schedule: "30 20 * * *"     # 02:00 IST daily
+  retentionDays: 30
+  size: 20Gi
+  storageClass: ""
+
+maintenance:
+  schedule: "0 21 * * *"      # 02:30 IST: close expired jobs, rescore candidates, CV retention
+
+ingress:
+  enabled: false
+  className: nginx
+  host: hoveriq.local
+  tls: false
+  clusterIssuer: letsencrypt-prod
+  annotations: {}
+
+networkPolicy:
+  enabled: true

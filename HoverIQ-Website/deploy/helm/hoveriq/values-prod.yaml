@@ -1,0 +1,24 @@
+config:
+  APP_ENV: prod
+  SITE_URL: https://www.hoveriq.co.in
+  SESSION_COOKIE_SECURE: "true"
+  SMTP_HOST: smtp.zoho.in             # your mail provider (required outside local)
+web:
+  replicas: 3
+  autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 10 }
+worker:
+  replicas: 2
+files:
+  size: 50Gi
+  accessMode: ReadWriteMany
+  storageClass: azurefile-csi        # RWX so web and worker pods on any node share files
+postgres:
+  storage: { size: 100Gi, storageClass: managed-csi-premium }
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { cpu: "2", memory: 4Gi }
+backup: { enabled: true, size: 100Gi, storageClass: managed-csi-premium }
+ingress:
+  enabled: true
+  host: www.hoveriq.co.in
+  tls: true

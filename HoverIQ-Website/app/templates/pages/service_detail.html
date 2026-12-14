@@ -1,0 +1,76 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, img, page_hero, section_head, service_tile, field, honeypot %}
+{% block title %}{{ s.seo_title or (s.name ~ ' services | HoverIQ') }}{% endblock %}
+{% block description %}{{ s.seo_description or s.summary }}{% endblock %}
+{% block og_image %}{{ s.hero_image }}{% endblock %}
+{% block content %}
+<script>document.body.dataset.chatContext = {{ s.name|lower|tojson }};</script>
+{% call page_hero(s.name, s.summary, s.hero_image, [('Services', url_for('public.services')), (s.name, None)], 'Service') %}
+  <div class="row" style="margin-top:28px"><a class="btn btn-light btn-lg" href="#enquire">Discuss your project</a><a class="btn btn-outline-light btn-lg" href="{{ url_for('client.studio') }}">Get an instant estimate</a></div>
+{% endcall %}
+
+{% if s.problem %}
+<section class="section">
+  <div class="container split">
+    <div class="reveal"><span class="overline">The problem we solve</span><h2>{{ s.problem }}</h2></div>
+    <div class="reveal reveal-delay-1"><div class="lead">{{ s.description_html|safe_html }}</div>
+      <p class="muted">We start with a short discovery, agree measurable outcomes, then deliver in two-week sprints with a demo at the end of every sprint.</p></div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section section-muted">
+  <div class="container">
+    {{ section_head('Capabilities', 'What we deliver') }}
+    <div class="grid grid-2">
+      {% for c in s.capabilities %}<div class="card card-pad card-lift reveal reveal-delay-{{ loop.index0 % 3 }}"><div class="tile-icon">{{ icon(c.icon if c.icon != 'check' else s.icon) }}</div><h3>{{ c.title }}</h3><p class="muted" style="margin:0">{{ c.body }}</p></div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {{ section_head('Process', 'Discover → Design → Build → Operate') }}
+    <div class="grid grid-4">
+      {% for t, d in [('Discover','Goals, users, constraints and a prioritised backlog.'),('Design','Architecture, data models and UX, signed off with you.'),('Build','Two-week sprints with demos and visible progress.'),('Operate','Go-live, monitoring and continuous improvement.')] %}
+      <div class="card card-pad reveal reveal-delay-{{ loop.index0 % 3 }}"><div class="metric" style="font-size:32px">0{{ loop.index }}</div><h4>{{ t }}</h4><p class="muted small" style="margin:0">{{ d }}</p></div>{% endfor %}
+    </div>
+    {% if s.tech_stack %}<h3 style="margin-top:48px">Technology we use</h3>
+    <div class="tagline">{% for t in s.tech_stack.split(',') if t.strip() %}<span class="chip" style="cursor:default">{{ t.strip() }}</span>{% endfor %}</div>{% endif %}
+  </div>
+</section>
+
+{% if case %}
+<section class="section section-dark"><div class="container split">
+  <div><span class="overline">Case study</span><h2>{{ case.title }}</h2><p>{{ case.challenge }}</p><p>{{ case.solution }}</p></div>
+  <div class="quote-card" style="color:var(--ink)"><div class="metric">{{ case.outcome_metric }}</div>{% if case.quote %}<blockquote>“{{ case.quote }}”</blockquote>{% endif %}<p class="muted">{{ case.client_name }}</p></div>
+</div></section>
+{% endif %}
+
+{% if faqs %}
+<section class="section section-muted"><div class="container container-narrow">
+  {{ section_head('FAQs', 'Common questions', center=True) }}
+  <div class="accordion">{% for f in faqs %}<details><summary>{{ f.question }}</summary><div class="answer">{{ f.answer_html|safe_html }}</div></details>{% endfor %}</div>
+</div></section>
+{% endif %}
+
+<section class="section" id="enquire">
+  <div class="container split" style="align-items:start">
+    <div class="reveal"><span class="overline">Start a conversation</span><h2>Let's scope your {{ s.name|lower }} project</h2>
+      <p class="lead">Tell us what you're trying to achieve. A senior engineer will reply within one business day.</p></div>
+    <form class="card card-pad form reveal reveal-delay-1" method="post" action="{{ url_for('public.contact') }}" data-once>
+      {{ honeypot() }}<input type="hidden" name="_inline" value="1"><input type="hidden" name="source" value="service"><input type="hidden" name="interest" value="Service: {{ s.name }}">
+      <div class="form-row">{{ field('name', 'Full name', required=True) }}{{ field('email', 'Work email', type='email', required=True) }}</div>
+      <div class="form-row">{{ field('company', 'Company') }}{{ field('phone', 'Phone', type='tel') }}</div>
+      {{ field('message', 'Project details', type='textarea', required=True) }}
+      <label class="check"><input type="checkbox" name="consent" required> I agree to the <a href="{{ url_for('public.page', slug='privacy') }}">privacy notice</a>.</label>
+      <button class="btn btn-primary btn-lg" type="submit">Send enquiry</button>
+    </form>
+  </div>
+</section>
+
+<section class="section section-muted"><div class="container">
+  {{ section_head('Other services', 'Explore more practices') }}
+  <div class="grid grid-3">{% for o in others[:3] %}{{ service_tile(o, loop.index0) }}{% endfor %}</div>
+</div></section>
+{% endblock %}

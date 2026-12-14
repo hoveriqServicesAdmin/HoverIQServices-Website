@@ -1,0 +1,6 @@
+{% from "emails/_kv.html" import kv, button %}
+<h2 style="margin:0 0 6px">Demo request: {{ d.products }}</h2>
+<p style="color:#5A6474;margin:0">{{ u.company.name }} · reference {{ d.ref_no }}</p>
+{{ kv([('Contact', u.name ~ ', ' ~ u.designation), ('Email', u.email), ('Phone', u.phone), ('Products', d.products), ('Preferred date', d.preferred_date.strftime('%d %b %Y') if d.preferred_date else ''), ('Preferred time', d.preferred_slot), ('Attendees', d.attendees), ('Company location', (u.company.state ~ ' ' ~ u.company.country).strip())]) }}
+{% if d.focus %}<div style="background:#F3F5F8;border-radius:10px;padding:14px;white-space:pre-wrap">{{ d.focus }}</div>{% endif %}
+{{ button(site_url ~ '/admin/desk?q=' ~ d.ref_no, 'Open in business desk') }}
